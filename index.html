@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kofona</title>
+<style>
+:root{--bg:#f0f2f5;--surface:#fff;--surface-2:#f0f2f5;--text:#1c1e21;--muted:#65676b;--accent:#1877f2;--accent-text:#fff;--border:#dadde1;--btn:#e4e6eb;--btn-text:#050505;--shadow:0 1px 3px rgba(0,0,0,.08)}
+body[data-theme="dark"]{--bg:#18191a;--surface:#242526;--surface-2:#3a3b3c;--text:#e4e6eb;--muted:#b0b3b8;--accent:#2d88ff;--accent-text:#fff;--border:#3e4042;--btn:#3a3b3c;--btn-text:#e4e6eb;--shadow:0 2px 8px rgba(0,0,0,.35)}
+body[data-theme="green"]{--bg:#e9f5ee;--surface:#fff;--surface-2:#dcf0e4;--text:#11261b;--muted:#466353;--accent:#16a34a;--accent-text:#fff;--border:#b7dfc7;--btn:#d1eadb;--btn-text:#11261b;--shadow:0 1px 4px rgba(22,163,74,.12)}
+*{box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+header{background:var(--surface);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20;box-shadow:var(--shadow);gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.logo{color:var(--accent);font-size:26px;font-weight:800;cursor:pointer;user-select:none}
+.nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.shell{max-width:1040px;margin:16px auto;padding:0 12px;display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:start}
+.shell.single{grid-template-columns:1fr;max-width:660px}
+@media (max-width:820px){.shell{grid-template-columns:1fr}}
+.card{background:var(--surface);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);border:1px solid var(--border)}
+input,textarea,select{width:100%;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:12px;padding:11px 13px;font-size:15px;margin-bottom:8px;outline:0}
+button{border:0;border-radius:8px;padding:9px 13px;font-weight:700;cursor:pointer;background:var(--btn);color:var(--btn-text);font-size:13px;display:inline-flex;align-items:center;gap:6px}
+button:hover{filter:brightness(.96)}
+.blue{background:var(--accent);color:var(--accent-text)}
+.active-nav{outline:2px solid var(--accent);background:var(--surface-2)}
+.on{color:var(--accent);background:var(--surface-2)}
+.text{white-space:pre-wrap;word-break:break-word;font-size:16px;margin:10px 0;line-height:1.5}
+.muted{color:var(--muted);font-size:12px}
+.bubble{background:var(--surface-2);border-radius:14px;padding:9px 12px;margin:6px 0;word-break:break-word}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .grow{flex:1;min-width:160px;margin:0}
+.hide{display:none!important}
+.post-img{width:100%;max-height:440px;object-fit:cover;border-radius:10px;margin:8px 0}
+.post-vid{width:100%;max-height:480px;border-radius:10px;margin:8px 0;background:#000}
+.preview-img{max-width:100%;max-height:220px;border-radius:10px;margin:8px 0}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.chat-layout{display:grid;grid-template-columns:230px 1fr;gap:12px}
+@media (max-width:680px){.chat-layout{grid-template-columns:1fr}}
+.people-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.person-btn{width:100%;justify-content:space-between;text-align:start}
+#msgs{height:52vh;overflow:auto;padding-inline-end:4px}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--accent);color:var(--accent-text);display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+.toast{position:fixed;bottom:18px;inset-inline-start:18px;background:var(--surface);color:var(--text);border:1px solid var(--border);padding:10px 14px;border-radius:10px;box-shadow:var(--shadow);z-index:99;font-size:13px;font-weight:700}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--surface-2);font-size:12px;color:var(--muted)}
+.right-rail{position:sticky;top:74px}
+@media (max-width:820px){.right-rail{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" onclick="show('home')">Kofona</div>
+  <div id="nav" class="nav hide">
+    <button id="btn-home" onclick="show('home')" data-i18n="home">الرئيسية</button>
+    <button id="btn-videos" onclick="show('videos')" data-i18n="videos">الفيديوهات</button>
+    <button id="btn-people" onclick="show('people')" data-i18n="people">الناس</button>
+    <button id="btn-chat" onclick="show('chat')" data-i18n="chat">الدردشة</button>
+    <button id="btn-profile" onclick="show('profile')" data-i18n="profile">البروفايل</button>
+    <button id="btn-settings" onclick="show('settings')" data-i18n="settings">الإعدادات</button>
+    <button onclick="logout()" data-i18n="logout">خروج</button>
+  </div>
+</header>
+
+<div id="shell" class="shell single">
+  <aside id="sidebar" class="right-rail hide">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <div id="sideAvatar" class="avatar">K</div>
+        <div style="min-width:0">
+          <div id="sideName" style="font-weight:800">Kofona</div>
+          <div id="sideEmail" class="muted" style="overflow:hidden;text-overflow:ellipsis">-</div>
+        </div>
+      </div>
+      <div id="sideBio" class="text" style="font-size:14px;margin:8px 0 12px"></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span class="pill" id="sidePosts">0 posts</span>
+        <span class="pill" id="sideSaved">0 saved</span>
+      </div>
+      <div class="row">
+        <button class="blue" style="flex:1;justify-content:center" onclick="show('profile')">تعديل البروفايل</button>
+        <button onclick="show('videos')">🎬</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px" data-i18n="quickTheme">الثيم السريع</div>
+      <div class="row">
+        <button onclick="setTheme('light')">☀️ فاتح</button>
+        <button onclick="setTheme('dark')">🌙 كحل</button>
+        <button onclick="setTheme('green')">🌿 أخضر</button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div id="auth" class="card hide">
+      <h3 data-i18n="authTitle">دخول / تسجيل</h3>
+      <input id="name" placeholder="السمية (غير فالتسجيل)">
+      <input id="email" type="email" placeholder="الإيميل" dir="ltr">
+      <input id="pass" type="password" placeholder="كلمة السر (6 حروف على الأقل)" dir="ltr">
+      <div class="row">
+        <button class="blue" onclick="login()" data-i18n="login">دخول</button>
+        <button onclick="signup()" data-i18n="signup">حساب جديد</button>
+      </div>
+    </div>
+
+    <div id="wait" class="card hide">
+      <h3>حسابك كيتسنى الموافقة ⏳</h3>
+      <p class="muted">قول لمول الموقع يقبلك.</p>
+      <div class="row">
+        <button class="blue" onclick="location.reload()">تحقق دابا</button>
+        <button onclick="logout()" data-i18n="logout">خروج</button>
+      </div>
+    </div>
+
+    <div id="home" class="hide">
+      <div class="card">
+        <textarea id="post" maxlength="2000" placeholder="شنو كتفكر فيه؟"></textarea>
+        <div class="row" style="margin-bottom:8px">
+          <input id="postImg" type="file" accept="image/*" class="grow" onchange="previewPostImg()">
+          <button type="button" onclick="clearPostImg()">حيد الصورة</button>
+        </div>
+        <img id="postPreview" class="preview-img hide" alt="معاينة">
+        <div class="row" style="justify-content:space-between">
+          <select id="postFilter" style="width:auto;margin:0" onchange="loadFeed(true)">
+            <option value="all">الكل</option>
+            <option value="images">غير الصور</option>
+            <option value="mine">بوستاتي</option>
+            <option value="saved">المحفوظات</option>
+          </select>
+          <button class="blue" onclick="addPost()" data-i18n="publish">نشر</button>
+        </div>
+      </div>
+      <div class="card" style="padding:10px 14px">
+        <input id="searchPosts" style="margin:0" placeholder="قلب فالبوستات أو الأسماء..." oninput="loadFeed(true)">
+      </div>
+      <div id="feed"></div>
+    </div>
+
+    <div id="videos" class="hide">
+      <div class="card">
+        <h3 style="margin-top:0" data-i18n="videos">الفيديوهات</h3>
+        <textarea id="vidCaption" maxlength="1000" placeholder="وصف الفيديو..."></textarea>
+        <div class="row" style="margin-bottom:8px">
+          <input id="vidFile" type="file" accept="video/*" class="grow" onchange="previewVid()">
+          <button type="button" onclick="clearVid()">حيد الفيديو</button>
+        </div>
+        <video id="vidPreview" class="post-vid hide" controls></video>
+        <button class="blue" onclick="addVideo()">📤 نشر الفيديو</button>
+        <div id="vidHint" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div id="videoFeed"></div>
+    </div>
+
+    <div id="people" class="card hide">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0" data-i18n="people">الناس</h3>
+        <button onclick="loadPeople(true)">🔄 تحديث</button>
+      </div>
+      <input id="searchPeople" placeholder="قلب على عضو..." oninput="renderPeople()">
+      <div id="peopleGrid"></div>
+    </div>
+
+    <div id="chat" class="card hide">
+      <div class="chat-layout">
+        <div>
+          <div style="font-weight:800;margin-bottom:8px" data-i18n="chats">المحادثات</div>
+          <div id="chatPeople" class="people-list"></div>
+        </div>
+        <div>
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <strong id="chatTitle">الدردشة العامة</strong>
+            <span class="pill" id="chatModeBadge">Public</span>
+          </div>
+          <div id="msgs"></div>
+          <div class="row">
+            <input id="msg" class="grow" maxlength="1000" placeholder="كتب رسالة..." onkeydown="if(event.key==='Enter')send()">
+            <button class="blue" onclick="send()" data-i18n="send">صيفط</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="profile" class="card hide">
+      <div class="row" style="margin-bottom:12px">
+        <div id="profAvatar" class="avatar" style="width:54px;height:54px;font-size:20px">K</div>
+        <div>
+          <h3 id="profHeading" style="margin:0">البروفايل</h3>
+          <div id="p_email" class="muted">-</div>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <span class="pill">البوستات: <b id="p_count">0</b></span>
+        <span class="pill">المحفوظات: <b id="p_saved">0</b></span>
+        <span class="pill">الأعضاء: <b id="p_members">0</b></span>
+      </div>
+      <label class="muted">السمية</label>
+      <input id="p_name" maxlength="80">
+      <label class="muted">نبذة قصيرة (Bio)</label>
+      <textarea id="p_bio" rows="3" maxlength="300"></textarea>
+      <button class="blue" onclick="saveProfile()" data-i18n="save">حفظ التعديلات</button>
+      <div id="p_msg" class="muted" style="margin-top:8px"></div>
+    </div>
+
+    <div id="settings" class="card hide">
+      <h3 data-i18n="settings">الإعدادات</h3>
+      <label class="muted">الثيم (المظهر)</label>
+      <select id="setTheme" onchange="setTheme(this.value)">
+        <option value="light">☀️ فاتح (Light)</option>
+        <option value="dark">🌙 كحل (Dark)</option>
+        <option value="green">🌿 أخضر (Green)</option>
+      </select>
+      <label class="muted">اللغة</label>
+      <select id="setLang" onchange="setLang(this.value)">
+        <option value="ary">الدارجة المغربية</option>
+        <option value="ar">العربية الفصحى</option>
+        <option value="en">English</option>
+      </select>
+      <div class="row" style="margin:10px 0">
+        <input id="setAuto" type="checkbox" style="width:auto;margin:0" checked onchange="savePrefs()">
+        <label for="setAuto">تحديث تلقائي كل 4 ثواني</label>
+      </div>
+      <div class="row" style="margin:10px 0">
+        <input id="setCompact" type="checkbox" style="width:auto;margin:0" onchange="savePrefs()">
+        <label for="setCompact">إخفاء البروفايل الجانبي</label>
+      </div>
+      <div class="actions">
+        <button onclick="exportBackup()">⬇️ تحميل نسخة احتياطية</button>
+        <button onclick="clearLocalCache()">🧹 مسح الكاش المحلي</button>
+        <button class="blue" onclick="logout()" data-i18n="logout">خروج</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="toast hide"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient("https://ldriuzxgxtbxiteasyxj.supabase.co","sb_publishable_Q4pYUrsVvFa03gloabKIlA_dhOI42-r");
+const $ = id => document.getElementById(id);
+const I18N = {
+  ary:{home:"الرئيسية",videos:"الفيديوهات",people:"الناس",chat:"الدردشة",profile:"البروفايل",settings:"الإعدادات",logout:"خروج",publish:"نشر",send:"صيفط",save:"حفظ التعديلات",authTitle:"دخول / تسجيل",login:"دخول",signup:"حساب جديد",chats:"المحادثات",quickTheme:"الثيم السريع",dir:"rtl",lang:"ar"},
+  ar:{home:"الرئيسية",videos:"الفيديوهات",people:"الأعضاء",chat:"المحادثات",profile:"الملف الشخصي",settings:"الإعدادات",logout:"تسجيل الخروج",publish:"نشر",send:"إرسال",save:"حفظ التعديلات",authTitle:"تسجيل الدخول / إنشاء حساب",login:"دخول",signup:"حساب جديد",chats:"قائمة المحادثات",quickTheme:"المظهر السريع",dir:"rtl",lang:"ar"},
+  en:{home:"Feed",videos:"Videos",people:"People",chat:"Chat",profile:"Profile",settings:"Settings",logout:"Logout",publish:"Post",send:"Send",save:"Save Changes",authTitle:"Sign In / Sign Up",login:"Login",signup:"Sign Up",chats:"Conversations",quickTheme:"Quick Theme",dir:"ltr",lang:"en"}
+};
+let me=null,myEmail="",page="home",lastFeed="",lastChat="",profilesCache=[],activeChatUser=null;
+let prefs=JSON.parse(localStorage.getItem("kofona_prefs")||'{"theme":"light","lang":"ary","auto":true,"compact":false}');
+let savedPosts=new Set(JSON.parse(localStorage.getItem("kofona_saved")||"[]"));
+let dmStore=JSON.parse(localStorage.getItem("kofona_dms")||"{}");
+let localVideos=JSON.parse(localStorage.getItem("kofona_videos")||"[]");
+
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.remove("hide");clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.add("hide"),2400)}
+function savePrefs(){prefs.auto=$("setAuto").checked;prefs.compact=$("setCompact").checked;localStorage.setItem("kofona_prefs",JSON.stringify(prefs));applyLayout();toast("تسجلات الإعدادات")}
+function setTheme(theme){prefs.theme=theme;document.body.dataset.theme=theme;if($("setTheme"))$("setTheme").value=theme;localStorage.setItem("kofona_prefs",JSON.stringify(prefs))}
+function setLang(lang){prefs.lang=lang;const p=I18N[lang]||I18N.ary;document.documentElement.lang=p.lang;document.documentElement.dir=p.dir;document.querySelectorAll("[data-i18n]").forEach(e=>{if(p[e.dataset.i18n])e.textContent=p[e.dataset.i18n]});if($("setLang"))$("setLang").value=lang;localStorage.setItem("kofona_prefs",JSON.stringify(prefs))}
+function applyLayout(){const h=prefs.compact||!me||page==="auth"||page==="wait";$("sidebar").classList.toggle("hide",h);$("shell").classList.toggle("single",h)}
+function initials(n){return(n||"K").trim().slice(0,1).toUpperCase()}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function only(id){["auth","wait","home","videos","people","chat","profile","settings"].forEach(x=>$(x).classList.toggle("hide",x!==id));document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active-nav"));if($("btn-"+id))$("btn-"+id).classList.add("active-nav");applyLayout()}
+function show(p){page=p;only(p);if(p==="profile")loadProfile();else if(p==="people")loadPeople();else if(p==="videos")renderVideos();else if(p==="chat"){loadPeople();loadChat(true)}else if(p==="home"){loadPeople();loadFeed(true)}}
+function check(r){if(r.error)toast(r.error.message);return!r.error}
+const when=d=>new Date(d).toLocaleString("fr-MA");
+
+function updateSidebar(){if(!me)return;$("sideName").textContent=me.name||"Kofona";$("sideEmail").textContent=myEmail||"-";$("sideBio").textContent=me.bio||"بدون نبذة شخصية";$("sideAvatar").textContent=initials(me.name);$("profHeading").textContent=me.name||"البروفايل";$("profAvatar").textContent=initials(me.name);$("sideSaved").textContent=savedPosts.size+" saved";$("p_saved").textContent=savedPosts.size;$("p_members").textContent=profilesCache.length}
+async function start(){setTheme(prefs.theme||"light");setLang(prefs.lang||"ary");$("setAuto").checked=prefs.auto!==false;$("setCompact").checked=!!prefs.compact;const{data}=await db.auth.getSession();if(!data.session)return only("auth");myEmail=data.session.user.email||"";const r=await db.from("profiles").select("*").eq("id",data.session.user.id).single();if(!check(r))return;me=r.data;if(!me.approved)return only("wait");$("nav").classList.remove("hide");updateSidebar();show("home")}
+async function login(){const r=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("pass").value});if(check(r))start()}
+async function signup(){const name=$("name").value.trim();if(!name)return toast("كتب سميتك");const r=await db.auth.signUp({email:$("email").value.trim(),password:$("pass").value,options:{data:{name}}});if(!check(r))return;if(!r.data.session)return toast("شوف الإيميل ديالك باش تأكد الحساب");start()}
+async function logout(){await db.auth.signOut();location.reload()}
+
+function previewPostImg(){const f=$("postImg").files[0];if(!f)return clearPostImg();$("postPreview").src=URL.createObjectURL(f);$("postPreview").classList.remove("hide")}
+function clearPostImg(){$("postImg").value="";$("postPreview").src="";$("postPreview").classList.add("hide")}
+async function addPost(){const body=$("post").value.trim(),file=$("postImg").files[0];if(!body&&!file)return;let image_url=null;if(file){const ext=(file.name.split(".").pop()||"jpg").toLowerCase();const up=await db.storage.from("posts").upload(`${me.id}/${Date.now()}.${ext}`,file);if(up.error)return toast("زيد bucket سميتو posts فـ Storage");image_url=db.storage.from("posts").getPublicUrl(`${me.id}/${Date.now()}.${ext}`).data.publicUrl}const payload={body};if(image_url)payload.image_url=image_url;const ins=await db.from("posts").insert(payload);if(ins.error&&image_url)return toast("زيد عمود image_url فـ posts");if(!check(ins))return;$("post").value="";clearPostImg();toast("تنشر البوست");loadFeed(true)}
+async function change(q){if(check(await q))loadFeed(true)}
+function toggleSavePost(id){if(savedPosts.has(id))savedPosts.delete(id);else savedPosts.add(id);localStorage.setItem("kofona_saved",JSON.stringify([...savedPosts]));updateSidebar();loadFeed(true);toast(savedPosts.has(id)?"تحفظ البوست":"تحيد من المحفوظات")}
+
+async function loadFeed(force){
+  const r=await db.from("posts").select("*, profiles!posts_user_id_fkey(name), likes(user_id), comments(id, body, user_id, profiles!comments_user_id_fkey(name))").order("created_at",{ascending:false}).order("id",{referencedTable:"comments"}).limit(50);
+  if(!check(r))return;
+  const q=($("searchPosts")?.value||"").trim().toLowerCase(),filter=$("postFilter")?.value||"all";
+  let rows=r.data||[];
+  if(filter==="images")rows=rows.filter(p=>!!p.image_url);
+  if(filter==="mine")rows=rows.filter(p=>p.user_id===me.id);
+  if(filter==="saved")rows=rows.filter(p=>savedPosts.has(p.id));
+  if(q)rows=rows.filter(p=>(p.body||"").toLowerCase().includes(q)||(p.profiles?.name||"").toLowerCase().includes(q));
+  const snapshot=JSON.stringify(rows),typing=[...document.querySelectorAll(".cin")].some(i=>i.value||i===document.activeElement);
+  if(!force&&(snapshot===lastFeed||typing))return;
+  lastFeed=snapshot;
+  const drafts={};document.querySelectorAll(".cin").forEach(i=>drafts[i.dataset.id]=i.value);
+  $("feed").replaceChildren(...rows.map(p=>{
+    const card=el("div","card"),head=el("div","row"),meta=el("div");
+    head.append(el("div","avatar",initials(p.profiles?.name)));
+    meta.append(el("b","",p.profiles?.name||"Member"),el("div","muted",when(p.created_at)));
+    head.append(meta);card.append(head);
+    if(p.body)card.append(el("div","text",p.body));
+    if(p.image_url){const img=el("img","post-img");img.src=p.image_url;img.alt="صورة البوست";card.append(img)}
+    const actions=el("div","actions"),liked=p.likes.some(l=>l.user_id===me.id);
+    const like=el("button",liked?"on":"hidden","👍 "+p.likes.length);
+    like.className=liked?"on":"";like.onclick=()=>change(liked?db.from("likes").delete().match({post_id:p.id,user_id:me.id}):db.from("likes").insert({post_id:p.id}));
+    const saved=savedPosts.has(p.id),saveBtn=el("button",saved?"on":"",saved?"🔖 محفوظ":"📑 حفظ");
+    saveBtn.onclick=()=>toggleSavePost(p.id);
+    const shareBtn=el("button","","🔗 نسخ");shareBtn.onclick=()=>{navigator.clipboard?.writeText(p.body||location.href);toast("تنسخ النص")};
+    actions.append(like,saveBtn,shareBtn);
+    if(p.user_id===me.id){const del=el("button","","🗑 حذف");del.onclick=()=>confirm("تمسح البوست؟")&&change(db.from("posts").delete().eq("id",p.id));actions.append(del)}
+    card.append(actions);
+    p.comments.forEach(c=>{const b=el("div","bubble");b.append(el("b","",(c.profiles?.name||"Member")+": "),c.body);card.append(b)});
+    const input=el("input","cin");input.placeholder="كتب تعليق ودير Enter";input.maxLength=1000;input.dataset.id=p.id;input.value=drafts[p.id]||"";
+    input.onkeydown=async e=>{const body=input.value.trim();if(e.key!=="Enter"||!body)return;input.value="";input.blur();change(db.from("comments").insert({post_id:p.id,body}))};
+    card.append(input);return card;
+  }));
+}
+
+function previewVid(){const f=$("vidFile").files[0];if(!f)return clearVid();$("vidPreview").src=URL.createObjectURL(f);$("vidPreview").classList.remove("hide")}
+function clearVid(){$("vidFile").value="";$("vidPreview").src="";$("vidPreview").classList.add("hide")}
+async function addVideo(){
+  const file=$("vidFile").files[0],caption=$("vidCaption").value.trim();
+  if(!file)return toast("اختار فيديو الأول");
+  let url=URL.createObjectURL(file),cloud=false;
+  const ext=(file.name.split(".").pop()||"mp4").toLowerCase(),path=`${me.id}/${Date.now()}.${ext}`;
+  const up=await db.storage.from("videos").upload(path,file);
+  if(!up.error){url=db.storage.from("videos").getPublicUrl(path).data.publicUrl;cloud=true}
+  localVideos.unshift({id:Date.now(),author:me.name||"Member",user_id:me.id,caption,url,cloud,likes:0,comments:[],created_at:new Date().toISOString()});
+  localStorage.setItem("kofona_videos",JSON.stringify(localVideos.filter(v=>v.cloud)));
+  $("vidHint").textContent=cloud?"تنشر الفيديو فـ Supabase Storage":"ملاحظة: زيد bucket سميتو videos فـ Storage باش يبقى للجميع (دابا طالع محلياً)";
+  $("vidCaption").value="";clearVid();renderVideos();toast("تزاد الفيديو");
+}
+function renderVideos(){
+  const box=$("videoFeed");if(!box)return;
+  if(!localVideos.length)return box.replaceChildren(el("div","card muted","ما كاين حتى فيديو دابا. حط أول فيديو الفوق."));
+  box.replaceChildren(...localVideos.map(v=>{
+    const card=el("div","card"),head=el("div","row"),meta=el("div");
+    head.append(el("div","avatar",initials(v.author)));
+    meta.append(el("b","",v.author),el("div","muted",when(v.created_at)+(v.cloud?" • Cloud":" • Local")));
+    head.append(meta);card.append(head);
+    if(v.caption)card.append(el("div","text",v.caption));
+    const vid=el("video","post-vid");vid.src=v.url;vid.controls=true;card.append(vid);
+    const actions=el("div","actions"),like=el("button","","👍 "+(v.likes||0));
+    like.onclick=()=>{v.likes=(v.likes||0)+1;renderVideos()};actions.append(like);
+    if(v.user_id===me?.id){const del=el("button","","🗑 حذف");del.onclick=()=>{localVideos=localVideos.filter(x=>x.id!==v.id);localStorage.setItem("kofona_videos",JSON.stringify(localVideos.filter(x=>x.cloud)));renderVideos()};actions.append(del)}
+    card.append(actions);
+    v.comments.forEach(c=>{const b=el("div","bubble");b.append(el("b","",c.user+": "),c.text);card.append(b)});
+    const inp=el("input");inp.placeholder="تعليق على الفيديو ودير Enter";
+    inp.onkeydown=e=>{if(e.key!=="Enter"||!inp.value.trim())return;v.comments.push({user:me.name||"Me",text:inp.value.trim()});inp.value="";renderVideos()};
+    card.append(inp);return card;
+  }));
+}
+
+async function loadPeople(force){if(profilesCache.length&&!force){renderPeople();renderChatPeople();return}const r=await db.from("profiles").select("id, name, bio, approved").limit(100);profilesCache=(!r.error&&Array.isArray(r.data))?r.data:(me?[me]:[]);updateSidebar();renderPeople();renderChatPeople()}
+function renderPeople(){const q=($("searchPeople")?.value||"").trim().toLowerCase();const list=profilesCache.filter(u=>(u.name||"").toLowerCase().includes(q)||(u.bio||"").toLowerCase().includes(q));$("peopleGrid").replaceChildren(...list.map(u=>{const card=el("div","card"),row=el("div","row"),left=el("div","row"),info=el("div");row.style.justifyContent="space-between";left.append(el("div","avatar",initials(u.name)));info.append(el("b","",u.name||"Member"),el("div","muted",u.bio||"بدون نبذة"));left.append(info);const btn=el("button","blue","💬 راسل");btn.onclick=()=>{activeChatUser=u;show("chat")};row.append(left,btn);card.append(row);return card}))}
+function renderChatPeople(){const box=$("chatPeople");if(!box)return;const pubBtn=el("button",!activeChatUser?"person-btn on":"person-btn","🌐 الدردشة العامة");pubBtn.onclick=()=>{activeChatUser=null;lastChat="";renderChatPeople();loadChat(true)};const others=profilesCache.filter(u=>u.id!==me?.id).map(u=>{const b=el("button",activeChatUser?.id===u.id?"person-btn on":"person-btn","👤 "+(u.name||"Member"));b.onclick=()=>{activeChatUser=u;lastChat="";renderChatPeople();loadChat(true)};return b});box.replaceChildren(pubBtn,...others)}
+
+async function loadChat(force){
+  if(activeChatUser){$("chatTitle").textContent=activeChatUser.name||"محادثة";$("chatModeBadge").textContent="Local DM";const key=[me.id,activeChatUser.id].sort().join("_");const list=dmStore[key]||[];$("msgs").replaceChildren(...list.map(m=>{const b=el("div","bubble");b.append(el("b","",m.sender+": "),m.body,el("div","muted",when(m.created_at)));return b}));$("msgs").scrollTop=$("msgs").scrollHeight;return}
+  $("chatTitle").textContent="الدردشة العامة";$("chatModeBadge").textContent="Public";
+  const r=await db.from("messages").select("*, profiles!messages_user_id_fkey(name)").order("id",{ascending:false}).limit(100);
+  if(!check(r))return;
+  const snapshot=JSON.stringify(r.data);if(!force&&snapshot===lastChat)return;lastChat=snapshot;
+  $("msgs").replaceChildren(...r.data.reverse().map(m=>{const b=el("div","bubble");b.append(el("b","",(m.profiles?.name||"Member")+": "),m.body,el("div","muted",when(m.created_at)));return b}));
+  $("msgs").scrollTop=$("msgs").scrollHeight;
+}
+async function send(){const body=$("msg").value.trim();if(!body)return;$("msg").value="";if(activeChatUser){const key=[me.id,activeChatUser.id].sort().join("_");dmStore[key]=dmStore[key]||[];dmStore[key].push({sender:me.name||"Me",body,created_at:new Date().toISOString()});localStorage.setItem("kofona_dms",JSON.stringify(dmStore));loadChat(true);return}if(check(await db.from("messages").insert({body})))loadChat(true)}
+
+async function loadProfile(){if(!me)return;$("p_email").textContent=myEmail||"-";$("p_msg").textContent="جاري التحميل...";const r=await db.from("profiles").select("name, bio").eq("id",me.id).single();if(!check(r))return;me.name=r.data?.name||me.name;me.bio=r.data?.bio||"";$("p_name").value=me.name||"";$("p_bio").value=me.bio||"";const c=await db.from("posts").select("*",{count:"exact",head:true}).eq("user_id",me.id);$("p_count").textContent=c.count??0;$("sidePosts").textContent=(c.count??0)+" posts";$("p_msg").textContent="";updateSidebar()}
+async function saveProfile(){if(!me)return;const name=$("p_name").value.trim(),bio=$("p_bio").value.trim();if(!name)return toast("السمية ما خاصهاش تكون خاوية");const r=await db.from("profiles").update({name,bio}).eq("id",me.id);if(!check(r))return;me.name=name;me.bio=bio;lastFeed="";updateSidebar();toast("تسجلات التعديلات");$("p_msg").textContent="تسجلات التعديلات بنجاح!"}
+
+function exportBackup(){const blob=new Blob([JSON.stringify({prefs,savedPosts:[...savedPosts],dmStore},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kofona-backup.json";a.click();toast("تحملات النسخة الاحتياطية")}
+function clearLocalCache(){localStorage.removeItem("kofona_saved");localStorage.removeItem("kofona_dms");localStorage.removeItem("kofona_videos");savedPosts.clear();dmStore={};localVideos=[];updateSidebar();renderVideos();toast("تمسح الكاش المحلي")}
+function refresh(){if(!prefs.auto)return;if(page==="chat"&&!activeChatUser)loadChat();else if(page==="home")loadFeed()}
+setInterval(()=>{if(me&&me.approved&&!document.hidden)refresh()},4000);
+start();
+</script>
+</body>
+</html>
