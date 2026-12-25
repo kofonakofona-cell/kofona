@@ -120,7 +120,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);
   <aside class="sidebar">
     <div class="side-top">
       <div style="display:flex;align-items:center;gap:8px">
-        <div id="myAvatar" class="avatar" onclick="switchView('profile')" style="cursor:pointer">K</div>
+        <div id="myAvatar" class="avatar" onclick="switchView('profile')" style="cursor:pointer">K<span class="online-dot on"></span></div>
         <div class="brand"><span>KOFONA</span></div>
       </div>
       <div style="display:flex;gap:4px">
@@ -279,18 +279,19 @@ async function refreshAll(){
   if(activePeer) await openChat(activePeer);
 }
 
-function avatarHtml(p, online=false){
+function setAvatarBox(el, p, online=false){
+  if(!el) return;
   const label = esc((p?.full_name || p?.username || "K")[0]).toUpperCase();
   const img = p?.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : label;
-  return `<div class="avatar">${img}<span class="online-dot ${online?"on":""}"></span></div>`;
+  el.innerHTML = `${img}<span class="online-dot ${online?"on":""}"></span>`;
 }
 
 function renderMyHeader(){
-  $("myAvatar").outerHTML = `<div id="myAvatar" onclick="switchView('profile')" style="cursor:pointer">${avatarHtml(myProfile, true)}</div>`;
+  setAvatarBox($("myAvatar"), myProfile, true);
   $("profName").value = myProfile.full_name || "";
   $("profUsername").value = myProfile.username || "";
   $("profBio").value = myProfile.bio || "";
-  $("profAvatar").innerHTML = myProfile.avatar_url ? `<img src="${esc(myProfile.avatar_url)}">` : esc((myProfile.full_name||"K")[0]);
+  setAvatarBox($("profAvatar"), myProfile, false);
 }
 
 function switchTab(tab){
@@ -310,6 +311,12 @@ function switchView(view){
 }
 
 function closeMobileChat(){ $("app").classList.remove("in-chat"); switchView("chat"); }
+
+function avatarHtml(p, online=false){
+  const label = esc((p?.full_name || p?.username || "K")[0]).toUpperCase();
+  const img = p?.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : label;
+  return `<div class="avatar">${img}<span class="online-dot ${online?"on":""}"></span></div>`;
+}
 
 function renderSidebar(){
   const q = ($("searchInput").value || "").trim().toLowerCase();
@@ -349,4 +356,183 @@ function renderSidebar(){
 }
 
 async function toggleContact(id){
-  if(contacts
+  if(contacts.has(id)){
+    const res = await db.from("contacts").delete().eq("owner_id",me.id).eq("contact_id",id);
+    if(res.error) return toast(res.error.message);
+    contacts.delete(id);
+    toast("تمت الإزالة");
+  }else{
+    const res = await db.from("contacts").insert({owner_id:me.id, contact_id:id});
+    if(res.error) return toast(res.error.message);
+    contacts.add(id);
+    toast("تمت الإضافة");
+  }
+  renderSidebar();
+}
+
+async function openChat(peerId){
+  activePeer = peerId;
+  switchView("chat");
+  $("app").classList.add("in-chat");
+  const p = profiles.find(x => x.id === peerId) || {full_name:"مستخدم"};
+  $("peerName").textContent = p.full_name || p.username || "مستخدم";
+  setAvatarBox($("peerAvatar"), p, onlineUsers.has(peerId));
+  updatePeerStatus();
+  const res = await db.from("messages").select("*").or(`and(sender_id.eq.${me.id},receiver_id.eq.${peerId}),and(sender_id.eq.${peerId},receiver_id.eq.${me.id})`).order("id",{ascending:false}).limit(30);
+  const rows = (res.data || []).reverse();
+  oldestLoadedId = rows[0]?.id || null;
+  mergeMessages(rows);
+  await db.from("messages").update({read_at:new Date().toISOString()}).eq("sender_id",peerId).eq("receiver_id",me.id).is("read_at",null);
+  renderMessages();
+  renderSidebar();
+}
+
+function updatePeerStatus(){
+  if(!activePeer) return;
+  if(typingPeer) return $("peerStatus").textContent = "يكتب الآن...";
+  if(onlineUsers.has(activePeer)) return $("peerStatus").textContent = "متصل الآن";
+  const p = profiles.find(x => x.id === activePeer);
+  $("peerStatus").textContent = p?.last_seen ? "آخر ظهور " + fmtTime(p.last_seen) : "غير متصل";
+}
+
+function mergeMessages(rows){
+  const map = new Map(messages.map(m => [m.id, m]));
+  (rows || []).forEach(r => { if(r && r.id != null) map.set(r.id, r); });
+  messages = [...map.values()].sort((a,b)=>a.id-b.id);
+}
+
+async function loadOlder(){
+  if(!activePeer || !oldestLoadedId) return;
+  const res = await db.from("messages").select("*").or(`and(sender_id.eq.${me.id},receiver_id.eq.${activePeer}),and(sender_id.eq.${activePeer},receiver_id.eq.${me.id})`).lt("id",oldestLoadedId).order("id",{ascending:false}).limit(20);
+  const rows = (res.data || []).reverse();
+  if(!rows.length) return toast("لا توجد رسائل أقدم");
+  oldestLoadedId = rows[0].id;
+  mergeMessages(rows);
+  renderMessages();
+}
+
+function renderMessages(){
+  const box = $("messages");
+  const conv = messages.filter(m => (m.sender_id===me.id&&m.receiver_id===activePeer)||(m.sender_id===activePeer&&m.receiver_id===me.id));
+  const byId = new Map(conv.map(m => [m.id, m]));
+  box.innerHTML = `<button class="load-older" onclick="loadOlder()">تحميل رسائل أقدم</button>` + conv.map(m => {
+    const mine = m.sender_id === me.id;
+    const rep = m.reply_to_id && byId.get(m.reply_to_id);
+    const media = m.deleted_at ? "" :
+      m.media_type?.startsWith("image/") ? `<div class="msg-media"><img src="${esc(m.media_url)}" alt=""></div>` :
+      m.media_type?.startsWith("video/") ? `<div class="msg-media"><video src="${esc(m.media_url)}" controls></video></div>` :
+      m.media_url ? `<a class="msg-file" href="${esc(m.media_url)}" target="_blank" rel="noopener">${esc(m.media_name||"ملف")}</a>` : "";
+    const actions = mine && !m.deleted_at ? `<div class="msg-actions"><button onclick="startEdit(${m.id})">تعديل</button><button class="del" onclick="deleteMsg(${m.id})">حذف</button></div>` : "";
+    return `<div class="msg ${mine?"mine":"theirs"}">
+      ${rep ? `<div class="reply-box">رد على: ${esc(rep.body||rep.media_name||"رسالة")}</div>` : ""}
+      <div>${m.deleted_at ? "<i>تم حذف الرسالة</i>" : esc(m.body)}</div>
+      ${media}
+      <div class="msg-foot"><span>${fmtTime(m.created_at)}</span>${m.edited_at?"<span>معدّلة</span>":""}${mine?`<span>${m.read_at?"✓✓":"✓"}</span>`:""}</div>
+      ${!m.deleted_at?`<div class="msg-actions"><button onclick="startReply(${m.id})">رد</button></div>`:""}
+      ${actions}
+    </div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function startReply(id){ replyTo = id; editingId = null; $("editBar").classList.add("hide"); $("replyText").textContent = "رد على الرسالة #" + id; $("replyBar").classList.remove("hide"); $("msgInput").focus(); }
+function cancelReply(){ replyTo = null; $("replyBar").classList.add("hide"); }
+function startEdit(id){ const m = messages.find(x=>x.id===id); if(!m) return; editingId = id; replyTo = null; $("replyBar").classList.add("hide"); $("editBar").classList.remove("hide"); $("msgInput").value = m.body || ""; $("msgInput").focus(); }
+function cancelEdit(){ editingId = null; $("editBar").classList.add("hide"); $("msgInput").value = ""; }
+
+async function sendMessage(extra={}){
+  if(!activePeer) return toast("اختر محادثة أولاً");
+  const text = $("msgInput").value.trim();
+  if(editingId){
+    const res = await db.from("messages").update({body:text, edited_at:new Date().toISOString()}).eq("id",editingId).eq("sender_id",me.id);
+    if(res.error) return toast(res.error.message);
+    cancelEdit(); return;
+  }
+  if(!text && !extra.media_url) return;
+  const res = await db.from("messages").insert({sender_id:me.id, receiver_id:activePeer, body:text, reply_to_id:replyTo, ...extra});
+  if(res.error) return toast(res.error.message);
+  $("msgInput").value = "";
+  cancelReply();
+}
+
+async function uploadMedia(file){
+  if(!file || !activePeer) return;
+  const path = `${me.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+  const up = await db.storage.from("kofona-media").upload(path, file);
+  if(up.error) return toast(up.error.message);
+  const url = db.storage.from("kofona-media").getPublicUrl(path).data.publicUrl;
+  await sendMessage({media_url:url, media_type:file.type, media_name:file.name});
+  $("mediaInput").value = "";
+}
+
+async function uploadAvatar(file){
+  if(!file) return;
+  const path = `${me.id}/avatar_${Date.now()}.jpg`;
+  const up = await db.storage.from("kofona-media").upload(path, file, {upsert:true});
+  if(up.error) return toast(up.error.message);
+  const url = db.storage.from("kofona-media").getPublicUrl(path).data.publicUrl;
+  const res = await db.from("profiles").update({avatar_url:url}).eq("id",me.id);
+  if(res.error) return toast(res.error.message);
+  toast("تم تحديث الصورة");
+  await refreshAll();
+}
+
+async function deleteMsg(id){
+  const res = await db.from("messages").update({deleted_at:new Date().toISOString(), body:""}).eq("id",id).eq("sender_id",me.id);
+  if(res.error) return toast(res.error.message);
+  toast("تم حذف الرسالة");
+}
+
+async function saveProfile(){
+  const res = await db.from("profiles").update({
+    full_name: $("profName").value.trim(),
+    username: $("profUsername").value.trim(),
+    bio: $("profBio").value.trim(),
+    updated_at: new Date().toISOString()
+  }).eq("id", me.id);
+  if(res.error) return toast(res.error.message);
+  toast("تم حفظ الملف الشخصي");
+  await refreshAll();
+}
+
+function sendTyping(){
+  if(!presenceChannel || !activePeer) return;
+  presenceChannel.track({user_id:me.id, typing_to:activePeer});
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(()=>presenceChannel.track({user_id:me.id, typing_to:null}), 1500);
+}
+
+function subscribeRealtime(){
+  if(msgChannel) db.removeChannel(msgChannel);
+  if(presenceChannel) db.removeChannel(presenceChannel);
+
+  msgChannel = db.channel("kofona-rt")
+    .on("postgres_changes",{event:"*",schema:"public",table:"messages"}, payload => {
+      const row = payload.new || payload.old;
+      if(!row || (row.sender_id!==me.id && row.receiver_id!==me.id)) return;
+      if(payload.eventType === "DELETE") messages = messages.filter(m=>m.id!==row.id);
+      else mergeMessages([payload.new]);
+      if(activePeer && (row.sender_id===activePeer || row.receiver_id===activePeer)){
+        if(row.sender_id===activePeer && !row.read_at) db.from("messages").update({read_at:new Date().toISOString()}).eq("id",row.id);
+        renderMessages();
+      }
+      if(payload.eventType==="INSERT" && row.sender_id!==me.id && $("setNotif")?.checked) toast("رسالة جديدة في KOFONA");
+      renderSidebar();
+    }).subscribe();
+
+  presenceChannel = db.channel("kofona-presence",{config:{presence:{key:me.id}}})
+    .on("presence",{event:"sync"},()=>{
+      const state = presenceChannel.presenceState();
+      onlineUsers = new Set(Object.keys(state));
+      typingPeer = Object.values(state).flat().some(x => x.user_id===activePeer && x.typing_to===me.id);
+      updatePeerStatus();
+      renderSidebar();
+    })
+    .subscribe(async s => { if(s==="SUBSCRIBED") await presenceChannel.track({user_id:me.id, typing_to:null}); });
+}
+
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+boot();
+</script>
+</body>
+</html>
