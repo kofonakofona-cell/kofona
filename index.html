@@ -1,538 +1,529 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" translate="no">
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>KOFONA</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2481cc">
-<style>
-:root{
-  --primary:#2481cc;
-  --primary-dark:#1b68a6;
-  --bg:#eef3f8;
-  --surface:#ffffff;
-  --surface-2:#f4f7fa;
-  --text:#0f172a;
-  --muted:#64748b;
-  --border:#dbe3ec;
-  --bubble-in:#ffffff;
-  --bubble-out:#dcf2ff;
-  --danger:#dc2626;
-  --ok:#16a34a;
-}
-body[data-theme="dark"]{
-  --bg:#0e1621;
-  --surface:#17212b;
-  --surface-2:#1e2c3a;
-  --text:#f1f5f9;
-  --muted:#8fa3b5;
-  --border:#263545;
-  --bubble-in:#182533;
-  --bubble-out:#2b5278;
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);font-family:Segoe UI,Tahoma,Arial,sans-serif;overflow:hidden}
-.hide{display:none!important}
-.app{display:grid;grid-template-columns:340px 1fr;height:100dvh;width:100%}
-.sidebar{display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border);height:100dvh;min-width:0}
-.side-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;color:var(--primary)}
-.brand-badge{width:32px;height:32px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:900}
-.avatar{width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:700;flex-shrink:0;overflow:hidden;position:relative}
-.avatar img{width:100%;height:100%;object-fit:cover}
-.online-dot{width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--surface);position:absolute;bottom:0;right:0;display:none}
-.online-dot.on{display:block}
-.icon-btn{border:0;background:transparent;color:var(--muted);width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center;font-size:17px}
-.icon-btn:hover,.icon-btn.active{background:var(--surface-2);color:var(--primary)}
-.search-box{padding:8px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
-.search-box input{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);outline:none}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border);flex-shrink:0}
-.tabs button{border:0;background:transparent;color:var(--muted);padding:10px 6px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent}
-.tabs button.active{color:var(--primary);border-bottom-color:var(--primary)}
-.list{flex:1;overflow-y:auto}
-.row{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;border-bottom:1px solid rgba(148,163,184,.12)}
-.row:hover,.row.active{background:var(--surface-2)}
-.row-meta{flex:1;min-width:0}
-.row-top{display:flex;justify-content:space-between;gap:6px;align-items:center}
-.row-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row-time{font-size:11px;color:var(--muted);flex-shrink:0}
-.row-sub{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:3px}
-.row-prev{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.badge{background:var(--primary);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;flex-shrink:0}
-.chat-pane{display:flex;flex-direction:column;height:100dvh;background:var(--bg);min-width:0}
-.chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
-.chat-peer{display:flex;align-items:center;gap:10px;min-width:0}
-.chat-status{font-size:12px;color:var(--muted)}
-.messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-.load-older{align-self:center;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:12px}
-.msg{max-width:72%;padding:8px 12px;border-radius:14px;background:var(--bubble-in);border:1px solid var(--border);position:relative;word-break:break-word}
-.msg.mine{align-self:flex-start;background:var(--bubble-out)}
-.msg.theirs{align-self:flex-end}
-.reply-box{font-size:11.5px;padding:5px 8px;border-right:3px solid var(--primary);background:rgba(36,129,204,.1);border-radius:6px;margin-bottom:5px;color:var(--muted)}
-.msg-media img,.msg-media video{max-width:260px;max-height:260px;border-radius:10px;display:block;margin-top:4px}
-.msg-file{display:inline-block;margin-top:4px;padding:6px 10px;border-radius:8px;background:var(--surface-2);color:var(--primary);text-decoration:none;font-size:12.5px}
-.msg-foot{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:4px;font-size:10.5px;color:var(--muted)}
-.msg-actions{display:flex;gap:6px;margin-top:4px;font-size:11px}
-.msg-actions button{border:0;background:transparent;color:var(--primary);cursor:pointer;padding:0}
-.msg-actions button.del{color:var(--danger)}
-.reply-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:var(--surface);border-top:1px solid var(--border);font-size:12.5px}
-.composer{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface);border-top:1px solid var(--border);flex-shrink:0}
-.composer input[type="text"]{flex:1;padding:10px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);outline:none}
-.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;background:var(--primary);color:#fff}
-.btn:hover{background:var(--primary-dark)}
-.btn.secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
-.btn.danger{background:var(--danger)}
-.panel{padding:16px;overflow-y:auto;height:100%}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;max-width:560px}
-.field{margin-bottom:10px}
-.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
-.field input,.field textarea,.field select{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;z-index:100}
-.auth-screen{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:80}
-.auth-card{width:100%;max-width:390px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px}
-.back-btn{display:none}
-@media (max-width:780px){
-  .app{grid-template-columns:1fr}
-  .app.in-chat .sidebar{display:none}
-  .app:not(.in-chat) .chat-pane{display:none}
-  .back-btn{display:inline-grid}
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2481cc">
+  <title>KOFONA Messenger</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary:#2481cc;
+      --bg:#eef3f8;
+      --surface:#fff;
+      --text:#17212b;
+      --muted:#718096;
+      --border:#dce4ed;
+      --mine:#d8efff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:Arial,sans-serif;
+      background:var(--bg);color:var(--text);
+      height:100vh;overflow:hidden
+    }
+    body.dark{
+      --bg:#0e1621;--surface:#17212b;
+      --text:#f1f5f9;--muted:#a0aec0;
+      --border:#293746;--mine:#174568
+    }
+    button,input,textarea{font:inherit}
+    button{cursor:pointer;border:0}
+    .app{height:100vh;display:flex;max-width:1500px;margin:auto;background:var(--surface)}
+    .sidebar{
+      width:350px;min-width:280px;border-left:1px solid var(--border);
+      display:flex;flex-direction:column;background:var(--surface)
+    }
+    .top{
+      padding:18px;border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between
+    }
+    .brand{font-size:23px;font-weight:bold;color:var(--primary)}
+    .small{font-size:12px;color:var(--muted)}
+    .search{padding:12px}
+    input,textarea{
+      width:100%;padding:12px;border:1px solid var(--border);
+      border-radius:10px;background:var(--bg);color:var(--text);outline:none
+    }
+    input:focus,textarea:focus{border-color:var(--primary)}
+    .people{overflow-y:auto;flex:1}
+    .person{
+      padding:14px;display:flex;align-items:center;gap:12px;
+      cursor:pointer;border-bottom:1px solid var(--border)
+    }
+    .person:hover,.person.active{background:var(--bg)}
+    .avatar{
+      width:45px;height:45px;border-radius:50%;background:var(--primary);
+      color:white;display:grid;place-items:center;font-weight:bold;
+      flex-shrink:0;overflow:hidden
+    }
+    .avatar img{width:100%;height:100%;object-fit:cover}
+    .person-info{flex:1;min-width:0}
+    .person-name{font-weight:bold;margin-bottom:5px}
+    .person-last{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .main{flex:1;display:flex;flex-direction:column;min-width:0}
+    .welcome{margin:auto;text-align:center;color:var(--muted);padding:20px}
+    .chat-head{
+      padding:14px 18px;border-bottom:1px solid var(--border);
+      display:flex;align-items:center;gap:12px
+    }
+    .chat-head .info{flex:1}
+    .messages{
+      flex:1;overflow-y:auto;padding:20px;
+      display:flex;flex-direction:column;gap:10px
+    }
+    .bubble{
+      max-width:min(75%,520px);padding:11px 14px;
+      border-radius:14px;background:var(--bg);
+      align-self:flex-start;overflow-wrap:anywhere
+    }
+    .bubble.mine{align-self:flex-end;background:var(--mine)}
+    .time{font-size:10px;color:var(--muted);margin-top:5px;text-align:left}
+    .composer{
+      padding:12px;border-top:1px solid var(--border);
+      display:flex;gap:10px;align-items:center
+    }
+    .composer input{flex:1}
+    .send{
+      background:var(--primary);color:white;padding:12px 20px;
+      border-radius:10px;font-weight:bold
+    }
+    .icon-btn{
+      background:var(--bg);color:var(--text);
+      padding:9px 12px;border-radius:9px
+    }
+    .auth-wrap{
+      position:fixed;inset:0;background:var(--bg);
+      display:grid;place-items:center;padding:20px;z-index:10
+    }
+    .auth-card{
+      width:min(420px,100%);background:var(--surface);
+      padding:28px;border-radius:18px;border:1px solid var(--border)
+    }
+    .auth-card h1{color:var(--primary);margin-top:0}
+    .auth-card input{margin:7px 0}
+    .auth-card button{width:100%;margin-top:10px}
+    .primary-btn{
+      background:var(--primary);color:white;padding:13px;border-radius:10px
+    }
+    .secondary-btn{
+      background:var(--bg);color:var(--text);padding:13px;border-radius:10px
+    }
+    .status{font-size:12px;color:var(--muted);margin-top:12px;min-height:18px}
+    .hidden{display:none!important}
+    .section-title{padding:12px 15px;color:var(--muted);font-size:12px}
+    @media(max-width:700px){
+      .sidebar{width:100%;min-width:0;border:0}
+      .main{display:none}
+      .app.chat-open .sidebar{display:none}
+      .app.chat-open .main{display:flex}
+      .back{display:block!important}
+    }
+    .back{display:none}
+  </style>
 </head>
 <body>
-<div id="authScreen" class="auth-screen">
-  <div class="auth-card">
-    <div class="brand" style="margin-bottom:12px"><span class="brand-badge">K</span><span>KOFONA</span></div>
-    <div style="display:flex;gap:8px;margin-bottom:14px">
-      <button id="tabLogin" class="btn" style="flex:1" onclick="setAuthMode('login')">تسجيل الدخول</button>
-      <button id="tabSignup" class="btn secondary" style="flex:1" onclick="setAuthMode('signup')">حساب جديد</button>
+  <div id="auth" class="auth-wrap">
+    <div class="auth-card">
+      <h1>KOFONA</h1>
+      <p class="small">تواصل مع الناس في مكان واحد</p>
+      <input id="fullName" placeholder="الاسم الكامل" autocomplete="name">
+      <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+      <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+      <button class="primary-btn" onclick="signIn()">تسجيل الدخول</button>
+      <button class="secondary-btn" onclick="signUp()">إنشاء حساب جديد</button>
+      <div id="authStatus" class="status"></div>
     </div>
-    <div id="signupNameField" class="field hide"><label>الاسم الكامل</label><input id="authName" type="text" placeholder="الاسم الكامل"></div>
-    <div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" dir="ltr" placeholder="name@example.com"></div>
-    <div class="field"><label>كلمة المرور</label><input id="authPass" type="password" dir="ltr" placeholder="••••••••"></div>
-    <button id="authSubmit" class="btn" style="width:100%" onclick="submitAuth()">دخول</button>
-    <div id="authMsg" style="margin-top:10px;font-size:13px;color:var(--danger)"></div>
   </div>
-</div>
 
-<div id="app" class="app hide">
-  <aside class="sidebar">
-    <div class="side-top">
-      <div style="display:flex;align-items:center;gap:8px">
-        <div id="myAvatar" class="avatar" onclick="switchView('profile')" style="cursor:pointer">K<span class="online-dot on"></span></div>
-        <div class="brand"><span>KOFONA</span></div>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="top">
+        <div>
+          <div class="brand">KOFONA</div>
+          <div class="small">Messenger</div>
+        </div>
+        <div>
+          <button class="icon-btn" onclick="toggleTheme()" title="تغيير المظهر">◐</button>
+          <button class="icon-btn" onclick="logout()" title="تسجيل الخروج">↪</button>
+        </div>
       </div>
-      <div style="display:flex;gap:4px">
-        <button class="icon-btn" title="رسالة جديدة / جهات الاتصال" onclick="switchTab('contacts')">✉️</button>
-        <button class="icon-btn" title="الإعدادات" onclick="switchView('settings')">⚙️</button>
+      <div class="search">
+        <input id="search" placeholder="ابحث عن شخص..." oninput="filterPeople()">
       </div>
-    </div>
-    <div class="search-box"><input id="searchInput" type="search" placeholder="بحث..." oninput="renderSidebar()"></div>
-    <div class="tabs">
-      <button id="tabChats" class="active" onclick="switchTab('chats')">المحادثات</button>
-      <button id="tabContacts" onclick="switchTab('contacts')">جهات الاتصال</button>
-      <button id="tabProfile" onclick="switchView('profile')">الملف</button>
-    </div>
-    <div id="sideList" class="list"></div>
-  </aside>
+      <div class="section-title">المحادثات والأشخاص</div>
+      <div class="people" id="people">
+        <div class="welcome">جاري تحميل المستخدمين...</div>
+      </div>
+    </aside>
 
-  <section class="chat-pane">
-    <div id="chatView" style="display:flex;flex-direction:column;height:100%">
-      <div class="chat-head">
-        <div class="chat-peer">
-          <button class="icon-btn back-btn" onclick="closeMobileChat()">→</button>
-          <div id="peerAvatar" class="avatar">K<span id="peerDot" class="online-dot"></span></div>
-          <div>
-            <div id="peerName" style="font-weight:700">اختر محادثة</div>
-            <div id="peerStatus" class="chat-status">ابدأ من المحادثات أو جهات الاتصال</div>
+    <main class="main">
+      <div id="empty" class="welcome">
+        <div style="font-size:55px">💬</div>
+        <h2>KOFONA Messenger</h2>
+        <p>اختر شخصاً من القائمة لبدء المحادثة.</p>
+      </div>
+
+      <div id="chat" class="hidden" style="display:flex;flex-direction:column;height:100%">
+        <div class="chat-head">
+          <button class="icon-btn back" onclick="backToList()">→</button>
+          <div class="avatar" id="chatAvatar">K</div>
+          <div class="info">
+            <div class="person-name" id="chatName"></div>
+            <div class="small" id="chatStatus">KOFONA</div>
           </div>
         </div>
-      </div>
-      <div id="messages" class="messages"></div>
-      <div id="replyBar" class="reply-bar hide">
-        <span id="replyText">رد على رسالة</span>
-        <button class="icon-btn" onclick="cancelReply()">✕</button>
-      </div>
-      <div id="editBar" class="reply-bar hide">
-        <span>تعديل الرسالة</span>
-        <button class="icon-btn" onclick="cancelEdit()">✕</button>
-      </div>
-      <form class="composer" onsubmit="event.preventDefault();sendMessage()">
-        <input id="mediaInput" type="file" class="hide" onchange="uploadMedia(this.files[0])">
-        <button type="button" class="icon-btn" title="إرفاق ملف/صورة/فيديو" onclick="document.getElementById('mediaInput').click()">📎</button>
-        <input id="msgInput" type="text" placeholder="اكتب رسالة..." oninput="sendTyping()">
-        <button class="btn" type="submit">إرسال</button>
-      </form>
-    </div>
-
-    <div id="profileView" class="panel hide">
-      <div class="card">
-        <h3>الملف الشخصي</h3>
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-          <div id="profAvatar" class="avatar" style="width:64px;height:64px">K</div>
-          <input type="file" accept="image/*" onchange="uploadAvatar(this.files[0])">
-        </div>
-        <div class="field"><label>الاسم الكامل</label><input id="profName" type="text"></div>
-        <div class="field"><label>اسم المستخدم</label><input id="profUsername" type="text" dir="ltr"></div>
-        <div class="field"><label>نبذة قصيرة</label><textarea id="profBio" rows="3"></textarea></div>
-        <button class="btn" onclick="saveProfile()">حفظ التغييرات</button>
-      </div>
-    </div>
-
-    <div id="settingsView" class="panel hide">
-      <div class="card">
-        <h3>الإعدادات</h3>
-        <div class="field"><label>المظهر</label>
-          <select id="setTheme" onchange="applyTheme(this.value)">
-            <option value="light">فاتح</option>
-            <option value="dark">داكن</option>
-          </select>
-        </div>
-        <div class="field"><label>اللغة</label>
-          <select id="setLang" onchange="applyLang(this.value)">
-            <option value="ar">العربية</option>
-            <option value="en">English</option>
-            <option value="fr">Français</option>
-          </select>
-        </div>
-        <div class="field"><label><input id="setNotif" type="checkbox" checked> إشعارات الرسائل</label></div>
-        <div class="field"><label><input id="setPrivacy" type="checkbox" checked> إظهار آخر ظهور</label></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn secondary" onclick="switchView('profile')">تعديل الملف الشخصي</button>
-          <button class="btn danger" onclick="logout()">تسجيل الخروج</button>
+        <div class="messages" id="messages"></div>
+        <div class="composer">
+          <input id="messageInput" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')sendMessage()">
+          <button class="send" onclick="sendMessage()">إرسال</button>
         </div>
       </div>
-    </div>
-  </section>
-</div>
+    </main>
+  </div>
 
-<div id="toast" class="toast hide"></div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script>
+/* ضع مفتاح Supabase anon/publishable الخاص بمشروعك هنا */
 const SUPABASE_URL = "https://ldriuzxgxtbxiteasyxj.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Q4pYUrsVvFa03gloabKIlA_dhOI42-r";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_ANON_KEY = "ضع_مفتاح_SUPABASE_ANON_KEY_هنا";
 
-let me = null, myProfile = null, profiles = [], contacts = new Set(), messages = [];
-let activePeer = null, activeTab = "chats", authMode = "login";
-let replyTo = null, editingId = null, oldestLoadedId = null;
-let msgChannel = null, presenceChannel = null, onlineUsers = new Set(), typingPeer = false, typingTimer = null;
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+let currentUser = null;
+let currentProfile = null;
+let activePeer = null;
+let activeConversation = null;
+let profiles = [];
+let realtimeChannel = null;
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-function toast(msg){ const el=$("toast"); el.textContent=msg; el.classList.remove("hide"); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.add("hide"),2500); }
-function fmtTime(ts){ if(!ts) return ""; const d=new Date(ts); return isNaN(d)? "": d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}); }
 
-function applyTheme(v){ document.body.dataset.theme = v; localStorage.setItem("kofona_theme", v); if($("setTheme")) $("setTheme").value = v; }
-function applyLang(v){ document.documentElement.lang = v; document.documentElement.dir = v === "ar" ? "rtl" : "ltr"; localStorage.setItem("kofona_lang", v); if($("setLang")) $("setLang").value = v; }
-
-function setAuthMode(mode){
-  authMode = mode;
-  $("tabLogin").className = mode==="login" ? "btn" : "btn secondary";
-  $("tabSignup").className = mode==="signup" ? "btn" : "btn secondary";
-  $("signupNameField").classList.toggle("hide", mode!=="signup");
-  $("authSubmit").textContent = mode==="login" ? "دخول" : "إنشاء حساب";
-  $("authMsg").textContent = "";
+function setAuthStatus(message){
+  $("authStatus").textContent = message;
 }
 
-async function submitAuth(){
-  $("authMsg").textContent = "";
-  const email = $("authEmail").value.trim(), password = $("authPass").value;
-  if(!email || !password) return $("authMsg").textContent = "أدخل البريد وكلمة المرور";
-  const res = authMode === "login"
-    ? await db.auth.signInWithPassword({email, password})
-    : await db.auth.signUp({email, password, options:{data:{full_name:$("authName").value.trim()}}});
-  if(res.error) return $("authMsg").textContent = res.error.message;
-  if(authMode === "signup" && !res.data.session){ toast("تم إرسال رابط التأكيد إلى بريدك"); return; }
-  await boot();
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
 }
 
-async function logout(){ await db.auth.signOut(); location.reload(); }
-
-async function boot(){
-  applyTheme(localStorage.getItem("kofona_theme") || "light");
-  applyLang(localStorage.getItem("kofona_lang") || "ar");
-  const {data} = await db.auth.getSession();
-  if(!data?.session?.user){ $("authScreen").classList.remove("hide"); $("app").classList.add("hide"); return; }
-  me = data.session.user;
-  $("authScreen").classList.add("hide");
-  $("app").classList.remove("hide");
-  await refreshAll();
-  subscribeRealtime();
+function avatarHTML(profile){
+  if(profile.avatar_url){
+    return `<img src="${escapeHTML(profile.avatar_url)}" alt="">`;
+  }
+  return escapeHTML((profile.full_name || profile.username || "K").slice(0,1).toUpperCase());
 }
 
-async function refreshAll(){
-  const [pRes, cRes, mRes] = await Promise.all([
-    db.from("profiles").select("*"),
-    db.from("contacts").select("contact_id").eq("owner_id", me.id),
-    db.from("messages").select("*").or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`).order("id",{ascending:false}).limit(200)
-  ]);
-  profiles = pRes.data || [];
-  myProfile = profiles.find(p => p.id === me.id) || {id:me.id, full_name:me.email, username:""};
-  contacts = new Set((cRes.data || []).map(x => x.contact_id));
-  messages = (mRes.data || []).reverse();
-  await db.from("profiles").update({last_seen:new Date().toISOString()}).eq("id", me.id);
-  renderMyHeader();
-  renderSidebar();
-  if(activePeer) await openChat(activePeer);
-}
+async function signUp(){
+  const fullName = $("fullName").value.trim();
+  const email = $("email").value.trim();
+  const password = $("password").value;
 
-function setAvatarBox(el, p, online=false){
-  if(!el) return;
-  const label = esc((p?.full_name || p?.username || "K")[0]).toUpperCase();
-  const img = p?.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : label;
-  el.innerHTML = `${img}<span class="online-dot ${online?"on":""}"></span>`;
-}
-
-function renderMyHeader(){
-  setAvatarBox($("myAvatar"), myProfile, true);
-  $("profName").value = myProfile.full_name || "";
-  $("profUsername").value = myProfile.username || "";
-  $("profBio").value = myProfile.bio || "";
-  setAvatarBox($("profAvatar"), myProfile, false);
-}
-
-function switchTab(tab){
-  activeTab = tab;
-  $("tabChats").classList.toggle("active", tab==="chats");
-  $("tabContacts").classList.toggle("active", tab==="contacts");
-  $("tabProfile").classList.remove("active");
-  switchView("chat");
-  renderSidebar();
-}
-
-function switchView(view){
-  $("chatView").classList.toggle("hide", view!=="chat");
-  $("profileView").classList.toggle("hide", view!=="profile");
-  $("settingsView").classList.toggle("hide", view!=="settings");
-  if(view !== "chat") $("app").classList.add("in-chat");
-}
-
-function closeMobileChat(){ $("app").classList.remove("in-chat"); switchView("chat"); }
-
-function avatarHtml(p, online=false){
-  const label = esc((p?.full_name || p?.username || "K")[0]).toUpperCase();
-  const img = p?.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : label;
-  return `<div class="avatar">${img}<span class="online-dot ${online?"on":""}"></span></div>`;
-}
-
-function renderSidebar(){
-  const q = ($("searchInput").value || "").trim().toLowerCase();
-  const list = $("sideList");
-  const others = profiles.filter(p => p.id !== me.id && (!q || `${p.full_name||""} ${p.username||""}`.toLowerCase().includes(q)));
-
-  if(activeTab === "contacts"){
-    list.innerHTML = others.map(p => {
-      const isC = contacts.has(p.id);
-      return `<div class="row" onclick="openChat('${p.id}')">
-        ${avatarHtml(p, onlineUsers.has(p.id))}
-        <div class="row-meta">
-          <div class="row-name">${esc(p.full_name || p.username || "مستخدم")}</div>
-          <div class="row-prev">@${esc(p.username || "")}</div>
-        </div>
-        <button class="btn secondary" onclick="event.stopPropagation();toggleContact('${p.id}')">${isC?"مضاف":"إضافة"}</button>
-      </div>`;
-    }).join("") || `<div style="padding:16px;color:var(--muted)">لا يوجد مستخدمون</div>`;
+  if(!fullName || !email || password.length < 6){
+    setAuthStatus("أدخل الاسم والبريد وكلمة مرور من 6 أحرف على الأقل.");
     return;
   }
 
-  const peerIds = new Set([...contacts, ...messages.map(m => m.sender_id === me.id ? m.receiver_id : m.sender_id)]);
-  const items = profiles.filter(p => p.id !== me.id && peerIds.has(p.id) && (!q || `${p.full_name||""} ${p.username||""}`.toLowerCase().includes(q)));
-  list.innerHTML = items.map(p => {
-    const conv = messages.filter(m => (m.sender_id===me.id&&m.receiver_id===p.id)||(m.sender_id===p.id&&m.receiver_id===me.id));
-    const last = conv[conv.length-1];
-    const unread = conv.filter(m => m.sender_id===p.id && !m.read_at && !m.deleted_at).length;
-    const prev = last ? (last.deleted_at ? "تم حذف الرسالة" : (last.body || last.media_name || "مرفق")) : "ابدأ المحادثة";
-    return `<div class="row ${activePeer===p.id?"active":""}" onclick="openChat('${p.id}')">
-      ${avatarHtml(p, onlineUsers.has(p.id))}
-      <div class="row-meta">
-        <div class="row-top"><span class="row-name">${esc(p.full_name||p.username||"مستخدم")}</span><span class="row-time">${fmtTime(last?.created_at)}</span></div>
-        <div class="row-sub"><span class="row-prev">${esc(prev)}</span>${unread?`<span class="badge">${unread}</span>`:""}</div>
-      </div>
-    </div>`;
-  }).join("") || `<div style="padding:16px;color:var(--muted)">لا توجد محادثات بعد</div>`;
-}
+  setAuthStatus("جاري إنشاء الحساب...");
 
-async function toggleContact(id){
-  if(contacts.has(id)){
-    const res = await db.from("contacts").delete().eq("owner_id",me.id).eq("contact_id",id);
-    if(res.error) return toast(res.error.message);
-    contacts.delete(id);
-    toast("تمت الإزالة");
+  const {data,error} = await supabase.auth.signUp({
+    email,password,
+    options:{data:{full_name:fullName}}
+  });
+
+  if(error){
+    setAuthStatus(error.message);
+    return;
+  }
+
+  if(data.session){
+    await initializeApp(data.session.user);
   }else{
-    const res = await db.from("contacts").insert({owner_id:me.id, contact_id:id});
-    if(res.error) return toast(res.error.message);
-    contacts.add(id);
-    toast("تمت الإضافة");
+    setAuthStatus("تحقق من بريدك الإلكتروني لتأكيد الحساب، ثم سجل الدخول.");
   }
-  renderSidebar();
 }
 
-async function openChat(peerId){
-  activePeer = peerId;
-  switchView("chat");
-  $("app").classList.add("in-chat");
-  const p = profiles.find(x => x.id === peerId) || {full_name:"مستخدم"};
-  $("peerName").textContent = p.full_name || p.username || "مستخدم";
-  setAvatarBox($("peerAvatar"), p, onlineUsers.has(peerId));
-  updatePeerStatus();
-  const res = await db.from("messages").select("*").or(`and(sender_id.eq.${me.id},receiver_id.eq.${peerId}),and(sender_id.eq.${peerId},receiver_id.eq.${me.id})`).order("id",{ascending:false}).limit(30);
-  const rows = (res.data || []).reverse();
-  oldestLoadedId = rows[0]?.id || null;
-  mergeMessages(rows);
-  await db.from("messages").update({read_at:new Date().toISOString()}).eq("sender_id",peerId).eq("receiver_id",me.id).is("read_at",null);
-  renderMessages();
-  renderSidebar();
-}
+async function signIn(){
+  const email = $("email").value.trim();
+  const password = $("password").value;
 
-function updatePeerStatus(){
-  if(!activePeer) return;
-  if(typingPeer) return $("peerStatus").textContent = "يكتب الآن...";
-  if(onlineUsers.has(activePeer)) return $("peerStatus").textContent = "متصل الآن";
-  const p = profiles.find(x => x.id === activePeer);
-  $("peerStatus").textContent = p?.last_seen ? "آخر ظهور " + fmtTime(p.last_seen) : "غير متصل";
-}
-
-function mergeMessages(rows){
-  const map = new Map(messages.map(m => [m.id, m]));
-  (rows || []).forEach(r => { if(r && r.id != null) map.set(r.id, r); });
-  messages = [...map.values()].sort((a,b)=>a.id-b.id);
-}
-
-async function loadOlder(){
-  if(!activePeer || !oldestLoadedId) return;
-  const res = await db.from("messages").select("*").or(`and(sender_id.eq.${me.id},receiver_id.eq.${activePeer}),and(sender_id.eq.${activePeer},receiver_id.eq.${me.id})`).lt("id",oldestLoadedId).order("id",{ascending:false}).limit(20);
-  const rows = (res.data || []).reverse();
-  if(!rows.length) return toast("لا توجد رسائل أقدم");
-  oldestLoadedId = rows[0].id;
-  mergeMessages(rows);
-  renderMessages();
-}
-
-function renderMessages(){
-  const box = $("messages");
-  const conv = messages.filter(m => (m.sender_id===me.id&&m.receiver_id===activePeer)||(m.sender_id===activePeer&&m.receiver_id===me.id));
-  const byId = new Map(conv.map(m => [m.id, m]));
-  box.innerHTML = `<button class="load-older" onclick="loadOlder()">تحميل رسائل أقدم</button>` + conv.map(m => {
-    const mine = m.sender_id === me.id;
-    const rep = m.reply_to_id && byId.get(m.reply_to_id);
-    const media = m.deleted_at ? "" :
-      m.media_type?.startsWith("image/") ? `<div class="msg-media"><img src="${esc(m.media_url)}" alt=""></div>` :
-      m.media_type?.startsWith("video/") ? `<div class="msg-media"><video src="${esc(m.media_url)}" controls></video></div>` :
-      m.media_url ? `<a class="msg-file" href="${esc(m.media_url)}" target="_blank" rel="noopener">${esc(m.media_name||"ملف")}</a>` : "";
-    const actions = mine && !m.deleted_at ? `<div class="msg-actions"><button onclick="startEdit(${m.id})">تعديل</button><button class="del" onclick="deleteMsg(${m.id})">حذف</button></div>` : "";
-    return `<div class="msg ${mine?"mine":"theirs"}">
-      ${rep ? `<div class="reply-box">رد على: ${esc(rep.body||rep.media_name||"رسالة")}</div>` : ""}
-      <div>${m.deleted_at ? "<i>تم حذف الرسالة</i>" : esc(m.body)}</div>
-      ${media}
-      <div class="msg-foot"><span>${fmtTime(m.created_at)}</span>${m.edited_at?"<span>معدّلة</span>":""}${mine?`<span>${m.read_at?"✓✓":"✓"}</span>`:""}</div>
-      ${!m.deleted_at?`<div class="msg-actions"><button onclick="startReply(${m.id})">رد</button></div>`:""}
-      ${actions}
-    </div>`;
-  }).join("");
-  box.scrollTop = box.scrollHeight;
-}
-
-function startReply(id){ replyTo = id; editingId = null; $("editBar").classList.add("hide"); $("replyText").textContent = "رد على الرسالة #" + id; $("replyBar").classList.remove("hide"); $("msgInput").focus(); }
-function cancelReply(){ replyTo = null; $("replyBar").classList.add("hide"); }
-function startEdit(id){ const m = messages.find(x=>x.id===id); if(!m) return; editingId = id; replyTo = null; $("replyBar").classList.add("hide"); $("editBar").classList.remove("hide"); $("msgInput").value = m.body || ""; $("msgInput").focus(); }
-function cancelEdit(){ editingId = null; $("editBar").classList.add("hide"); $("msgInput").value = ""; }
-
-async function sendMessage(extra={}){
-  if(!activePeer) return toast("اختر محادثة أولاً");
-  const text = $("msgInput").value.trim();
-  if(editingId){
-    const res = await db.from("messages").update({body:text, edited_at:new Date().toISOString()}).eq("id",editingId).eq("sender_id",me.id);
-    if(res.error) return toast(res.error.message);
-    cancelEdit(); return;
+  if(!email || !password){
+    setAuthStatus("أدخل البريد الإلكتروني وكلمة المرور.");
+    return;
   }
-  if(!text && !extra.media_url) return;
-  const res = await db.from("messages").insert({sender_id:me.id, receiver_id:activePeer, body:text, reply_to_id:replyTo, ...extra});
-  if(res.error) return toast(res.error.message);
-  $("msgInput").value = "";
-  cancelReply();
+
+  setAuthStatus("جاري تسجيل الدخول...");
+
+  const {data,error} = await supabase.auth.signInWithPassword({
+    email,password
+  });
+
+  if(error){
+    setAuthStatus(error.message);
+    return;
+  }
+
+  await initializeApp(data.user);
 }
 
-async function uploadMedia(file){
-  if(!file || !activePeer) return;
-  const path = `${me.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-  const up = await db.storage.from("kofona-media").upload(path, file);
-  if(up.error) return toast(up.error.message);
-  const url = db.storage.from("kofona-media").getPublicUrl(path).data.publicUrl;
-  await sendMessage({media_url:url, media_type:file.type, media_name:file.name});
-  $("mediaInput").value = "";
+async function logout(){
+  if(realtimeChannel) await supabase.removeChannel(realtimeChannel);
+  await supabase.auth.signOut();
+  location.reload();
 }
 
-async function uploadAvatar(file){
-  if(!file) return;
-  const path = `${me.id}/avatar_${Date.now()}.jpg`;
-  const up = await db.storage.from("kofona-media").upload(path, file, {upsert:true});
-  if(up.error) return toast(up.error.message);
-  const url = db.storage.from("kofona-media").getPublicUrl(path).data.publicUrl;
-  const res = await db.from("profiles").update({avatar_url:url}).eq("id",me.id);
-  if(res.error) return toast(res.error.message);
-  toast("تم تحديث الصورة");
-  await refreshAll();
+async function initializeApp(user){
+  currentUser = user;
+
+  const {data:profile,error} = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id",user.id)
+    .single();
+
+  if(error){
+    setAuthStatus("تعذر تحميل الملف الشخصي: " + error.message);
+    return;
+  }
+
+  currentProfile = profile;
+  $("auth").classList.add("hidden");
+
+  await loadPeople();
+  subscribeRealtime();
+
+  supabase.auth.onAuthStateChange((event,session)=>{
+    if(event === "SIGNED_OUT" || !session){
+      location.reload();
+    }
+  });
 }
 
-async function deleteMsg(id){
-  const res = await db.from("messages").update({deleted_at:new Date().toISOString(), body:""}).eq("id",id).eq("sender_id",me.id);
-  if(res.error) return toast(res.error.message);
-  toast("تم حذف الرسالة");
+async function loadPeople(){
+  const {data,error} = await supabase
+    .from("profiles")
+    .select("*")
+    .neq("id",currentUser.id)
+    .order("full_name");
+
+  if(error){
+    $("people").innerHTML = `<div class="welcome">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  profiles = data || [];
+  renderPeople(profiles);
 }
 
-async function saveProfile(){
-  const res = await db.from("profiles").update({
-    full_name: $("profName").value.trim(),
-    username: $("profUsername").value.trim(),
-    bio: $("profBio").value.trim(),
-    updated_at: new Date().toISOString()
-  }).eq("id", me.id);
-  if(res.error) return toast(res.error.message);
-  toast("تم حفظ الملف الشخصي");
-  await refreshAll();
+function renderPeople(list){
+  if(!list.length){
+    $("people").innerHTML = '<div class="welcome">لا يوجد مستخدمون آخرون حالياً.</div>';
+    return;
+  }
+
+  $("people").innerHTML = list.map(person=>`
+    <div class="person ${activePeer?.id===person.id?'active':''}"
+         onclick="openConversation('${person.id}')">
+      <div class="avatar">${avatarHTML(person)}</div>
+      <div class="person-info">
+        <div class="person-name">${escapeHTML(person.full_name || person.username)}</div>
+        <div class="person-last">@${escapeHTML(person.username)}</div>
+      </div>
+    </div>
+  `).join("");
 }
 
-function sendTyping(){
-  if(!presenceChannel || !activePeer) return;
-  presenceChannel.track({user_id:me.id, typing_to:activePeer});
-  clearTimeout(typingTimer);
-  typingTimer = setTimeout(()=>presenceChannel.track({user_id:me.id, typing_to:null}), 1500);
+function filterPeople(){
+  const q = $("search").value.trim().toLowerCase();
+  renderPeople(profiles.filter(p =>
+    (p.full_name || "").toLowerCase().includes(q) ||
+    (p.username || "").toLowerCase().includes(q)
+  ));
+}
+
+async function openConversation(peerId){
+  const peer = profiles.find(p=>p.id===peerId);
+  if(!peer) return;
+
+  activePeer = peer;
+  $("app").classList.add("chat-open");
+  $("empty").classList.add("hidden");
+  $("chat").classList.remove("hidden");
+  $("chatName").textContent = peer.full_name || peer.username;
+  $("chatAvatar").innerHTML = avatarHTML(peer);
+  $("messages").innerHTML = '<div class="welcome">جاري تحميل الرسائل...</div>';
+
+  const {data,error} = await supabase.rpc("get_or_create_dm",{
+    peer_id:peerId
+  });
+
+  if(error){
+    $("messages").innerHTML = `<div class="welcome">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  activeConversation = data;
+  await loadMessages();
+  markRead();
+  subscribeConversation();
+}
+
+async function loadMessages(){
+  if(!activeConversation) return;
+
+  const {data,error} = await supabase
+    .from("messages")
+    .select("*")
+    .eq("conversation_id",activeConversation)
+    .order("id",{ascending:true})
+    .limit(100);
+
+  if(error){
+    $("messages").innerHTML = `<div class="welcome">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  const container = $("messages");
+  container.innerHTML = "";
+
+  (data || []).forEach(renderMessage);
+  container.scrollTop = container.scrollHeight;
+}
+
+function renderMessage(message){
+  const container = $("messages");
+  const mine = message.sender_id === currentUser.id;
+  const bubble = document.createElement("div");
+
+  bubble.className = "bubble" + (mine ? " mine" : "");
+
+  const content = message.deleted_at
+    ? "تم حذف هذه الرسالة"
+    : escapeHTML(message.body);
+
+  const time = new Date(message.created_at).toLocaleTimeString("ar-MA",{
+    hour:"2-digit",minute:"2-digit"
+  });
+
+  bubble.innerHTML = `
+    <div>${content}</div>
+    <div class="time">${time}${message.edited_at ? " · تم التعديل" : ""}</div>
+  `;
+
+  container.appendChild(bubble);
+}
+
+async function sendMessage(){
+  const body = $("messageInput").value.trim();
+
+  if(!body || !activeConversation || !currentUser) return;
+
+  $("messageInput").value = "";
+
+  const {data,error} = await supabase
+    .from("messages")
+    .insert({
+      conversation_id:activeConversation,
+      sender_id:currentUser.id,
+      body
+    })
+    .select("*")
+    .single();
+
+  if(error){
+    alert("تعذر إرسال الرسالة: " + error.message);
+    $("messageInput").value = body;
+    return;
+  }
+
+  renderMessage(data);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+async function markRead(){
+  if(!activeConversation || !activePeer) return;
+
+  await supabase
+    .from("messages")
+    .update({read_at:new Date().toISOString()})
+    .eq("conversation_id",activeConversation)
+    .eq("sender_id",activePeer.id)
+    .is("read_at",null);
+}
+
+function subscribeConversation(){
+  if(realtimeChannel){
+    supabase.removeChannel(realtimeChannel);
+  }
+
+  realtimeChannel = supabase
+    .channel("kofona-chat-" + activeConversation)
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"messages",
+      filter:"conversation_id=eq." + activeConversation
+    },payload=>{
+      const message = payload.new;
+
+      if(message.sender_id !== currentUser.id){
+        renderMessage(message);
+        markRead();
+      }
+
+      $("messages").scrollTop = $("messages").scrollHeight;
+    })
+    .subscribe();
 }
 
 function subscribeRealtime(){
-  if(msgChannel) db.removeChannel(msgChannel);
-  if(presenceChannel) db.removeChannel(presenceChannel);
-
-  msgChannel = db.channel("kofona-rt")
-    .on("postgres_changes",{event:"*",schema:"public",table:"messages"}, payload => {
-      const row = payload.new || payload.old;
-      if(!row || (row.sender_id!==me.id && row.receiver_id!==me.id)) return;
-      if(payload.eventType === "DELETE") messages = messages.filter(m=>m.id!==row.id);
-      else mergeMessages([payload.new]);
-      if(activePeer && (row.sender_id===activePeer || row.receiver_id===activePeer)){
-        if(row.sender_id===activePeer && !row.read_at) db.from("messages").update({read_at:new Date().toISOString()}).eq("id",row.id);
-        renderMessages();
-      }
-      if(payload.eventType==="INSERT" && row.sender_id!==me.id && $("setNotif")?.checked) toast("رسالة جديدة في KOFONA");
-      renderSidebar();
-    }).subscribe();
-
-  presenceChannel = db.channel("kofona-presence",{config:{presence:{key:me.id}}})
-    .on("presence",{event:"sync"},()=>{
-      const state = presenceChannel.presenceState();
-      onlineUsers = new Set(Object.keys(state));
-      typingPeer = Object.values(state).flat().some(x => x.user_id===activePeer && x.typing_to===me.id);
-      updatePeerStatus();
-      renderSidebar();
-    })
-    .subscribe(async s => { if(s==="SUBSCRIBED") await presenceChannel.track({user_id:me.id, typing_to:null}); });
+  supabase
+    .channel("kofona-profiles")
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"profiles"
+    },()=>loadPeople())
+    .subscribe();
 }
 
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
-boot();
+function toggleTheme(){
+  document.body.classList.toggle("dark");
+  localStorage.setItem(
+    "kofona-theme",
+    document.body.classList.contains("dark") ? "dark" : "light"
+  );
+}
+
+function backToList(){
+  $("app").classList.remove("chat-open");
+}
+
+if(localStorage.getItem("kofona-theme")==="dark"){
+  document.body.classList.add("dark");
+}
+
+(async function start(){
+  if(SUPABASE_ANON_KEY === "ضع_مفتاح_SUPABASE_ANON_KEY_هنا"){
+    setAuthStatus("خاصك تحط Supabase Anon Key في الكود قبل الاستعمال.");
+    return;
+  }
+
+  const {data,error} = await supabase.auth.getSession();
+
+  if(error){
+    setAuthStatus(error.message);
+    return;
+  }
+
+  if(data.session){
+    await initializeApp(data.session.user);
+  }
+})();
 </script>
 </body>
 </html>
