@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kofona</title>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1877f2">
 <style>
 :root{--bg:#f0f2f5;--surface:#fff;--surface-2:#f0f2f5;--text:#1c1e21;--muted:#65676b;--accent:#1877f2;--accent-text:#fff;--border:#dadde1;--btn:#e4e6eb;--btn-text:#050505;--shadow:0 1px 3px rgba(0,0,0,.08)}
 body[data-theme="dark"]{--bg:#18191a;--surface:#242526;--surface-2:#3a3b3c;--text:#e4e6eb;--muted:#b0b3b8;--accent:#2d88ff;--accent-text:#fff;--border:#3e4042;--btn:#3a3b3c;--btn-text:#e4e6eb;--shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -363,7 +365,9 @@ async function saveProfile(){if(!me)return;const name=$("p_name").value.trim(),b
 function exportBackup(){const blob=new Blob([JSON.stringify({prefs,savedPosts:[...savedPosts],dmStore},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kofona-backup.json";a.click();toast("تحملات النسخة الاحتياطية")}
 function clearLocalCache(){localStorage.removeItem("kofona_saved");localStorage.removeItem("kofona_dms");localStorage.removeItem("kofona_videos");savedPosts.clear();dmStore={};localVideos=[];updateSidebar();renderVideos();toast("تمسح الكاش المحلي")}
 function refresh(){if(!prefs.auto)return;if(page==="chat"&&!activeChatUser)loadChat();else if(page==="home")loadFeed()}
-setInterval(()=>{if(me&&me.approved&&!document.hidden)refresh()},4000);
+setInterval(()=>{if(me&&me.approved&&!document.hidden)refresh()},4000);if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 start();
 </script>
 </body>
