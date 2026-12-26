@@ -1,529 +1,655 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#2481cc">
-  <title>KOFONA Messenger</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --primary:#2481cc;
-      --bg:#eef3f8;
-      --surface:#fff;
-      --text:#17212b;
-      --muted:#718096;
-      --border:#dce4ed;
-      --mine:#d8efff;
-    }
-    *{box-sizing:border-box}
-    body{
-      margin:0;font-family:Arial,sans-serif;
-      background:var(--bg);color:var(--text);
-      height:100vh;overflow:hidden
-    }
-    body.dark{
-      --bg:#0e1621;--surface:#17212b;
-      --text:#f1f5f9;--muted:#a0aec0;
-      --border:#293746;--mine:#174568
-    }
-    button,input,textarea{font:inherit}
-    button{cursor:pointer;border:0}
-    .app{height:100vh;display:flex;max-width:1500px;margin:auto;background:var(--surface)}
-    .sidebar{
-      width:350px;min-width:280px;border-left:1px solid var(--border);
-      display:flex;flex-direction:column;background:var(--surface)
-    }
-    .top{
-      padding:18px;border-bottom:1px solid var(--border);
-      display:flex;align-items:center;justify-content:space-between
-    }
-    .brand{font-size:23px;font-weight:bold;color:var(--primary)}
-    .small{font-size:12px;color:var(--muted)}
-    .search{padding:12px}
-    input,textarea{
-      width:100%;padding:12px;border:1px solid var(--border);
-      border-radius:10px;background:var(--bg);color:var(--text);outline:none
-    }
-    input:focus,textarea:focus{border-color:var(--primary)}
-    .people{overflow-y:auto;flex:1}
-    .person{
-      padding:14px;display:flex;align-items:center;gap:12px;
-      cursor:pointer;border-bottom:1px solid var(--border)
-    }
-    .person:hover,.person.active{background:var(--bg)}
-    .avatar{
-      width:45px;height:45px;border-radius:50%;background:var(--primary);
-      color:white;display:grid;place-items:center;font-weight:bold;
-      flex-shrink:0;overflow:hidden
-    }
-    .avatar img{width:100%;height:100%;object-fit:cover}
-    .person-info{flex:1;min-width:0}
-    .person-name{font-weight:bold;margin-bottom:5px}
-    .person-last{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .main{flex:1;display:flex;flex-direction:column;min-width:0}
-    .welcome{margin:auto;text-align:center;color:var(--muted);padding:20px}
-    .chat-head{
-      padding:14px 18px;border-bottom:1px solid var(--border);
-      display:flex;align-items:center;gap:12px
-    }
-    .chat-head .info{flex:1}
-    .messages{
-      flex:1;overflow-y:auto;padding:20px;
-      display:flex;flex-direction:column;gap:10px
-    }
-    .bubble{
-      max-width:min(75%,520px);padding:11px 14px;
-      border-radius:14px;background:var(--bg);
-      align-self:flex-start;overflow-wrap:anywhere
-    }
-    .bubble.mine{align-self:flex-end;background:var(--mine)}
-    .time{font-size:10px;color:var(--muted);margin-top:5px;text-align:left}
-    .composer{
-      padding:12px;border-top:1px solid var(--border);
-      display:flex;gap:10px;align-items:center
-    }
-    .composer input{flex:1}
-    .send{
-      background:var(--primary);color:white;padding:12px 20px;
-      border-radius:10px;font-weight:bold
-    }
-    .icon-btn{
-      background:var(--bg);color:var(--text);
-      padding:9px 12px;border-radius:9px
-    }
-    .auth-wrap{
-      position:fixed;inset:0;background:var(--bg);
-      display:grid;place-items:center;padding:20px;z-index:10
-    }
-    .auth-card{
-      width:min(420px,100%);background:var(--surface);
-      padding:28px;border-radius:18px;border:1px solid var(--border)
-    }
-    .auth-card h1{color:var(--primary);margin-top:0}
-    .auth-card input{margin:7px 0}
-    .auth-card button{width:100%;margin-top:10px}
-    .primary-btn{
-      background:var(--primary);color:white;padding:13px;border-radius:10px
-    }
-    .secondary-btn{
-      background:var(--bg);color:var(--text);padding:13px;border-radius:10px
-    }
-    .status{font-size:12px;color:var(--muted);margin-top:12px;min-height:18px}
-    .hidden{display:none!important}
-    .section-title{padding:12px 15px;color:var(--muted);font-size:12px}
-    @media(max-width:700px){
-      .sidebar{width:100%;min-width:0;border:0}
-      .main{display:none}
-      .app.chat-open .sidebar{display:none}
-      .app.chat-open .main{display:flex}
-      .back{display:block!important}
-    }
-    .back{display:none}
-  </style>
-</head>
-<body>
-  <div id="auth" class="auth-wrap">
-    <div class="auth-card">
-      <h1>KOFONA</h1>
-      <p class="small">تواصل مع الناس في مكان واحد</p>
-      <input id="fullName" placeholder="الاسم الكامل" autocomplete="name">
-      <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
-      <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
-      <button class="primary-btn" onclick="signIn()">تسجيل الدخول</button>
-      <button class="secondary-btn" onclick="signUp()">إنشاء حساب جديد</button>
-      <div id="authStatus" class="status"></div>
-    </div>
-  </div>
+messages,
+  online,
+  typing,
+  connectionState,
+  conversations,
+  onBack,
+  onLoadOlder,
+  onSend,
+  onEdit,
+  onDelete,
+  onForward,
+  onReact,
+  onTyping,
+  onOpenMedia
+}: {
+  userId: string;
+  conversation: ConversationSummary | null;
+  messages: Message[];
+  online: boolean;
+  typing: boolean;
+  connectionState: "connected" | "reconnecting";
+  conversations: ConversationSummary[];
+  onBack: () => void;
+  onLoadOlder: () => void;
+  onSend: (text: string, replyToId: number | null, file?: File) => Promise<void>;
+  onEdit: (id: number, body: string) => Promise<void>;
+  onDelete: (id: number) => Promise<void>;
+  onForward: (msg: Message, targetConvId: string) => Promise<void>;
+  onReact: (messageId: number, emoji: string) => Promise<void>;
+  onTyping: (v: boolean) => void;
+  onOpenMedia: (att: Attachment) => void;
+}) {
+  const [text, setText] = useState("");
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
+  const [forwarding, setForwarding] = useState<Message | null>(null);
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
-  <div class="app" id="app">
-    <aside class="sidebar">
-      <div class="top">
+  if (!conversation) {
+    return (
+      <div style={{ display: "grid", placeItems: "center", height: "100%", color: "var(--muted)" }}>
+        Select a chat or contact
+      </div>
+    );
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    if (editing) {
+      await onEdit(editing.id, text);
+      setEditing(null);
+      setText("");
+      return;
+    }
+    await onSend(text, replyTo?.id ?? null);
+    setReplyTo(null);
+    setText("");
+    onTyping(false);
+  }
+
+  async function toggleVoice() {
+    if (!recording) {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunksRef.current = [];
+      rec.ondataavailable = (ev) => chunksRef.current.push(ev.data);
+      rec.onstop = async () => {
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        const file = new File([blob], `voice_${Date.now()}.webm`, { type: "audio/webm" });
+        await onSend("", replyTo?.id ?? null, file);
+        stream.getTracks().forEach((t) => t.stop());
+      };
+      rec.start();
+      recorderRef.current = rec;
+      setRecording(true);
+    } else {
+      recorderRef.current?.stop();
+      setRecording(false);
+    }
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100dvh" }}>
+      <header
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "10px 14px",
+          background: "var(--surface)",
+          borderBottom: "1px solid var(--border)"
+        }}
+      >
+        <button onClick={onBack}>Back</button>
         <div>
-          <div class="brand">KOFONA</div>
-          <div class="small">Messenger</div>
-        </div>
-        <div>
-          <button class="icon-btn" onclick="toggleTheme()" title="تغيير المظهر">◐</button>
-          <button class="icon-btn" onclick="logout()" title="تسجيل الخروج">↪</button>
-        </div>
-      </div>
-      <div class="search">
-        <input id="search" placeholder="ابحث عن شخص..." oninput="filterPeople()">
-      </div>
-      <div class="section-title">المحادثات والأشخاص</div>
-      <div class="people" id="people">
-        <div class="welcome">جاري تحميل المستخدمين...</div>
-      </div>
-    </aside>
-
-    <main class="main">
-      <div id="empty" class="welcome">
-        <div style="font-size:55px">💬</div>
-        <h2>KOFONA Messenger</h2>
-        <p>اختر شخصاً من القائمة لبدء المحادثة.</p>
-      </div>
-
-      <div id="chat" class="hidden" style="display:flex;flex-direction:column;height:100%">
-        <div class="chat-head">
-          <button class="icon-btn back" onclick="backToList()">→</button>
-          <div class="avatar" id="chatAvatar">K</div>
-          <div class="info">
-            <div class="person-name" id="chatName"></div>
-            <div class="small" id="chatStatus">KOFONA</div>
+          <div style={{ fontWeight: 700 }}>{conversation.peer.full_name}</div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>
+            {typing
+              ? "Typing..."
+              : online
+                ? "Online"
+                : conversation.peer.show_last_seen
+                  ? `Last seen ${new Date(conversation.peer.last_seen).toLocaleTimeString()}`
+                  : "Offline"}{" "}
+            · {connectionState}
           </div>
         </div>
-        <div class="messages" id="messages"></div>
-        <div class="composer">
-          <input id="messageInput" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')sendMessage()">
-          <button class="send" onclick="sendMessage()">إرسال</button>
+      </header>
+
+      <div style={{ flex: 1, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
+        <button onClick={onLoadOlder} style={{ alignSelf: "center" }}>
+          Load older messages
+        </button>
+        {messages.map((m) => {
+          const mine = m.sender_id === userId;
+          return (
+            <div
+              key={m.id}
+              style={{
+                alignSelf: mine ? "flex-start" : "flex-end",
+                maxWidth: "72%",
+                background: mine ? "var(--bubble-out)" : "var(--surface)",
+                padding: 10,
+                borderRadius: 12,
+border: "1px solid var(--border)"
+              }}
+            >
+              {m.forwarded_from && <div style={{ fontSize: 11, color: "#2481cc" }}>Forwarded from {m.forwarded_from}</div>}
+              {m.deleted_at ? <em>Deleted message</em> : <div>{m.body}</div>}
+              {!m.deleted_at &&
+                m.attachments?.map((att) => (
+                  <div key={att.id} style={{ marginTop: 6 }}>
+                    {att.mime_type.startsWith("image/") && (
+                      <img
+                        src={att.public_url}
+                        alt={att.file_name}
+                        onClick={() => onOpenMedia(att)}
+                        style={{ maxWidth: 240, borderRadius: 8, cursor: "pointer" }}
+                      />
+                    )}
+                    {att.mime_type.startsWith("video/") && (
+                      <video src={att.public_url} controls style={{ maxWidth: 240, borderRadius: 8 }} />
+                    )}
+                    {att.mime_type.startsWith("audio/") && <audio src={att.public_url} controls />}
+                    {!att.mime_type.startsWith("image/") &&
+                      !att.mime_type.startsWith("video/") &&
+                      !att.mime_type.startsWith("audio/") && (
+                        <a href={att.public_url} target="_blank" rel="noreferrer">
+                          {att.file_name}
+                        </a>
+                      )}
+                  </div>
+                ))}
+              <div style={{ display: "flex", gap: 6, fontSize: 11, color: "var(--muted)", marginTop: 4 }}>
+                <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                {m.edited_at && <span>edited</span>}
+                {mine && <span>{m.read_at ? "✓✓" : "✓"}</span>}
+              </div>
+              {!m.deleted_at && (
+                <div style={{ display: "flex", gap: 6, fontSize: 11, marginTop: 4 }}>
+                  <button onClick={() => setReplyTo(m)}>Reply</button>
+                  <button onClick={() => setForwarding(m)}>Forward</button>
+                  <button onClick={() => onReact(m.id, "👍")}>👍</button>
+                  {mine && (
+                    <button
+                      onClick={() => {
+                        setEditing(m);
+                        setText(m.body);
+                      }}
+                    >
+                      Edit
+                    </button>
+                  )}
+                  {mine && <button onClick={() => onDelete(m.id)}>Delete</button>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {forwarding && (
+        <div style={{ padding: 8, background: "var(--surface)", borderTop: "1px solid var(--border)" }}>
+          Forward to:{" "}
+          {conversations
+            .filter((c) => c.id !== conversation.id)
+            .map((c) => (
+              <button
+                key={c.id}
+                onClick={async () => {
+                  await onForward(forwarding, c.id);
+                  setForwarding(null);
+                }}
+                style={{ marginInlineEnd: 6 }}
+              >
+                {c.peer.full_name}
+              </button>
+            ))}
+          <button onClick={() => setForwarding(null)}>Cancel</button>
         </div>
-      </div>
-    </main>
-  </div>
+      )}
 
-<script>
-/* ضع مفتاح Supabase anon/publishable الخاص بمشروعك هنا */
-const SUPABASE_URL = "https://ldriuzxgxtbxiteasyxj.supabase.co";
-const SUPABASE_ANON_KEY = "ضع_مفتاح_SUPABASE_ANON_KEY_هنا";
+      {(replyTo || editing) && (
+        <div
+          style={{
+            padding: "6px 12px",
+            background: "var(--surface)",
+            borderTop: "1px solid var(--border)",
+            display: "flex",
+            justifyContent: "space-between"
+          }}
+        >
+          <span>{editing ? "Editing message" : `Replying to: ${replyTo?.body || "attachment"}`}</span>
+          <button
+            onClick={() => {
+              setReplyTo(null);
+              setEditing(null);
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
-const supabase = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
-
-let currentUser = null;
-let currentProfile = null;
-let activePeer = null;
-let activeConversation = null;
-let profiles = [];
-let realtimeChannel = null;
-
-const $ = id => document.getElementById(id);
-
-function setAuthStatus(message){
-  $("authStatus").textContent = message;
-}
-
-function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[char]);
-}
-
-function avatarHTML(profile){
-  if(profile.avatar_url){
-    return `<img src="${escapeHTML(profile.avatar_url)}" alt="">`;
-  }
-  return escapeHTML((profile.full_name || profile.username || "K").slice(0,1).toUpperCase());
-}
-
-async function signUp(){
-  const fullName = $("fullName").value.trim();
-  const email = $("email").value.trim();
-  const password = $("password").value;
-
-  if(!fullName || !email || password.length < 6){
-    setAuthStatus("أدخل الاسم والبريد وكلمة مرور من 6 أحرف على الأقل.");
-    return;
-  }
-
-  setAuthStatus("جاري إنشاء الحساب...");
-
-  const {data,error} = await supabase.auth.signUp({
-    email,password,
-    options:{data:{full_name:fullName}}
-  });
-
-  if(error){
-    setAuthStatus(error.message);
-    return;
-  }
-
-  if(data.session){
-    await initializeApp(data.session.user);
-  }else{
-    setAuthStatus("تحقق من بريدك الإلكتروني لتأكيد الحساب، ثم سجل الدخول.");
-  }
-}
-
-async function signIn(){
-  const email = $("email").value.trim();
-  const password = $("password").value;
-
-  if(!email || !password){
-    setAuthStatus("أدخل البريد الإلكتروني وكلمة المرور.");
-    return;
-  }
-
-  setAuthStatus("جاري تسجيل الدخول...");
-
-  const {data,error} = await supabase.auth.signInWithPassword({
-    email,password
-  });
-
-  if(error){
-    setAuthStatus(error.message);
-    return;
-  }
-
-  await initializeApp(data.user);
-}
-
-async function logout(){
-  if(realtimeChannel) await supabase.removeChannel(realtimeChannel);
-  await supabase.auth.signOut();
-  location.reload();
-}
-
-async function initializeApp(user){
-  currentUser = user;
-
-  const {data:profile,error} = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id",user.id)
-    .single();
-
-  if(error){
-    setAuthStatus("تعذر تحميل الملف الشخصي: " + error.message);
-    return;
-  }
-
-  currentProfile = profile;
-  $("auth").classList.add("hidden");
-
-  await loadPeople();
-  subscribeRealtime();
-
-  supabase.auth.onAuthStateChange((event,session)=>{
-    if(event === "SIGNED_OUT" || !session){
-      location.reload();
-    }
-  });
-}
-
-async function loadPeople(){
-  const {data,error} = await supabase
-    .from("profiles")
-    .select("*")
-    .neq("id",currentUser.id)
-    .order("full_name");
-
-  if(error){
-    $("people").innerHTML = `<div class="welcome">${escapeHTML(error.message)}</div>`;
-    return;
-  }
-
-  profiles = data || [];
-  renderPeople(profiles);
-}
-
-function renderPeople(list){
-  if(!list.length){
-    $("people").innerHTML = '<div class="welcome">لا يوجد مستخدمون آخرون حالياً.</div>';
-    return;
-  }
-
-  $("people").innerHTML = list.map(person=>`
-    <div class="person ${activePeer?.id===person.id?'active':''}"
-         onclick="openConversation('${person.id}')">
-      <div class="avatar">${avatarHTML(person)}</div>
-      <div class="person-info">
-        <div class="person-name">${escapeHTML(person.full_name || person.username)}</div>
-        <div class="person-last">@${escapeHTML(person.username)}</div>
-      </div>
+      <form
+        onSubmit={submit}
+        style={{
+          display: "flex",
+          gap: 8,
+          padding: 10,
+          background:
+"var(--surface)",
+          borderTop: "1px solid var(--border)"
+        }}
+      >
+        <input
+          ref={fileRef}
+          type="file"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onSend("", replyTo?.id ?? null, f);
+          }}
+        />
+        <button type="button" onClick={() => fileRef.current?.click()}>
+          📎
+        </button>
+        <button type="button" onClick={toggleVoice}>
+          {recording ? "⏹" : "🎤"}
+        </button>
+        <input
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            onTyping(true);
+          }}
+          placeholder="Write a message..."
+          style={{ flex: 1, padding: 10, borderRadius: 20 }}
+        />
+        <button
+          type="submit"
+          style={{ background: "#2481cc", color: "#fff", border: 0, borderRadius: 20, padding: "0 16px" }}
+        >
+          Send
+        </button>
+      </form>
     </div>
-  `).join("");
-}
-
-function filterPeople(){
-  const q = $("search").value.trim().toLowerCase();
-  renderPeople(profiles.filter(p =>
-    (p.full_name || "").toLowerCase().includes(q) ||
-    (p.username || "").toLowerCase().includes(q)
-  ));
-}
-
-async function openConversation(peerId){
-  const peer = profiles.find(p=>p.id===peerId);
-  if(!peer) return;
-
-  activePeer = peer;
-  $("app").classList.add("chat-open");
-  $("empty").classList.add("hidden");
-  $("chat").classList.remove("hidden");
-  $("chatName").textContent = peer.full_name || peer.username;
-  $("chatAvatar").innerHTML = avatarHTML(peer);
-  $("messages").innerHTML = '<div class="welcome">جاري تحميل الرسائل...</div>';
-
-  const {data,error} = await supabase.rpc("get_or_create_dm",{
-    peer_id:peerId
-  });
-
-  if(error){
-    $("messages").innerHTML = `<div class="welcome">${escapeHTML(error.message)}</div>`;
-    return;
-  }
-
-  activeConversation = data;
-  await loadMessages();
-  markRead();
-  subscribeConversation();
-}
-
-async function loadMessages(){
-  if(!activeConversation) return;
-
-  const {data,error} = await supabase
-    .from("messages")
-    .select("*")
-    .eq("conversation_id",activeConversation)
-    .order("id",{ascending:true})
-    .limit(100);
-
-  if(error){
-    $("messages").innerHTML = `<div class="welcome">${escapeHTML(error.message)}</div>`;
-    return;
-  }
-
-  const container = $("messages");
-  container.innerHTML = "";
-
-  (data || []).forEach(renderMessage);
-  container.scrollTop = container.scrollHeight;
-}
-
-function renderMessage(message){
-  const container = $("messages");
-  const mine = message.sender_id === currentUser.id;
-  const bubble = document.createElement("div");
-
-  bubble.className = "bubble" + (mine ? " mine" : "");
-
-  const content = message.deleted_at
-    ? "تم حذف هذه الرسالة"
-    : escapeHTML(message.body);
-
-  const time = new Date(message.created_at).toLocaleTimeString("ar-MA",{
-    hour:"2-digit",minute:"2-digit"
-  });
-
-  bubble.innerHTML = `
-    <div>${content}</div>
-    <div class="time">${time}${message.edited_at ? " · تم التعديل" : ""}</div>
-  `;
-
-  container.appendChild(bubble);
-}
-
-async function sendMessage(){
-  const body = $("messageInput").value.trim();
-
-  if(!body || !activeConversation || !currentUser) return;
-
-  $("messageInput").value = "";
-
-  const {data,error} = await supabase
-    .from("messages")
-    .insert({
-      conversation_id:activeConversation,
-      sender_id:currentUser.id,
-      body
-    })
-    .select("*")
-    .single();
-
-  if(error){
-    alert("تعذر إرسال الرسالة: " + error.message);
-    $("messageInput").value = body;
-    return;
-  }
-
-  renderMessage(data);
-  $("messages").scrollTop = $("messages").scrollHeight;
-}
-
-async function markRead(){
-  if(!activeConversation || !activePeer) return;
-
-  await supabase
-    .from("messages")
-    .update({read_at:new Date().toISOString()})
-    .eq("conversation_id",activeConversation)
-    .eq("sender_id",activePeer.id)
-    .is("read_at",null);
-}
-
-function subscribeConversation(){
-  if(realtimeChannel){
-    supabase.removeChannel(realtimeChannel);
-  }
-
-  realtimeChannel = supabase
-    .channel("kofona-chat-" + activeConversation)
-    .on("postgres_changes",{
-      event:"INSERT",
-      schema:"public",
-      table:"messages",
-      filter:"conversation_id=eq." + activeConversation
-    },payload=>{
-      const message = payload.new;
-
-      if(message.sender_id !== currentUser.id){
-        renderMessage(message);
-        markRead();
-      }
-
-      $("messages").scrollTop = $("messages").scrollHeight;
-    })
-    .subscribe();
-}
-
-function subscribeRealtime(){
-  supabase
-    .channel("kofona-profiles")
-    .on("postgres_changes",{
-      event:"INSERT",
-      schema:"public",
-      table:"profiles"
-    },()=>loadPeople())
-    .subscribe();
-}
-
-function toggleTheme(){
-  document.body.classList.toggle("dark");
-  localStorage.setItem(
-    "kofona-theme",
-    document.body.classList.contains("dark") ? "dark" : "light"
   );
 }
+TypeScript
+// src/screens/MainShell.tsx
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { chatService } from "../services/chatService";
+import { contactService } from "../services/contactService";
+import { profileService } from "../services/profileService";
+import { storageService } from "../services/storageService";
+import { useRealtimeChat } from "../hooks/useRealtimeChat";
+import type {
+  Attachment,
+  ConversationSummary,
+  Message,
+  NotificationPreferences,
+  Profile,
+  RouteName,
+  UserSettings
+} from "../types/models";
+import { Avatar } from "../components/Avatar";
+import { ArchivedScreen } from "./ArchivedScreen";
+import { ChatScreen } from "./ChatScreen";
+import { ContactsScreen } from "./ContactsScreen";
+import { EditProfileScreen } from "./EditProfileScreen";
+import { MediaViewerModal } from "./MediaViewerModal";
+import { SearchScreen } from "./SearchScreen";
+import { SettingsScreen } from "./SettingsScreen";
 
-function backToList(){
-  $("app").classList.remove("chat-open");
+export function MainShell({
+  userId,
+  onLogout,
+  onToast
+}: {
+  userId: string;
+  onLogout: () => void;
+  onToast: (m: string) => void;
+}) {
+  const [route, setRoute] = useState<RouteName>("chats");
+  const [mobileInChat, setMobileInChat] = useState(false);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [contactIds, setContactIds] = useState<string[]>([]);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [viewer, setViewer] = useState<Attachment | null>(null);
+  const [settings, setSettings] = useState<UserSettings>({
+    theme: "light",
+    language: "ar",
+    auto_download_media: true
+  });
+  const [notif, setNotif] = useState<NotificationPreferences>({
+    message_alerts: true,
+    sound_enabled: true,
+    show_previews: true
+  });
+
+  const me = useMemo(() => profiles.find((p) => p.id === userId) ?? null, [profiles, userId]);
+  const activeConv = useMemo(
+    () => conversations.find((c) => c.id === activeConvId) ?? null,
+    [conversations, activeConvId]
+  );
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [profs, cIds, prefs] = await Promise.all([
+        profileService.listProfiles(),
+        contactService.listIds(userId),
+        profileService.getSettings(userId)
+      ]);
+      setProfiles(profs);
+      setContactIds(cIds);
+      setSettings(prefs.settings);
+      setNotif(prefs.notif);
+      document.body.dataset.theme = prefs.settings.theme;
+      document.documentElement.lang = prefs.settings.language;
+      document.documentElement.dir = prefs.settings.language === "ar" ? "rtl" : "ltr";
+
+      const convs = await chatService.listConversations(userId, profs);
+      setConversations(convs);
+      if (activeConvId) {
+        const msgs = await chatService.fetchMessages(activeConvId);
+        setMessages(msgs);
+      }
+    } catch (err) {
+      onToast(err instanceof Error ?
+err.message : "Failed to sync data");
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, activeConvId, onToast]);
+
+  useEffect(() => {
+    loadAll();
+    profileService.touchLastSeen(userId);
+  }, [loadAll, userId]);
+
+  const { onlineIds, peerTyping, connectionState, setTyping } = useRealtimeChat(
+    userId,
+    activeConvId,
+    activeConv?.peer.id ?? null,
+    loadAll
+  );
+
+  async function openPeer(peerId: string) {
+    try {
+      const convId = await chatService.getOrCreateDirectConversation(userId, peerId);
+      setActiveConvId(convId);
+      setRoute("chats");
+      setMobileInChat(true);
+      const msgs = await chatService.fetchMessages(convId);
+      setMessages(msgs);
+      const peerConv = conversations.find((c) => c.id === convId);
+      if (peerConv) await chatService.markConversationRead(convId, peerConv.peer.id);
+      await loadAll();
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : "Failed to open conversation");
+    }
+  }
+
+  const visibleConvs = conversations.filter((c) => {
+    if (c.archived !== (route === "archived")) return false;
+    if (!search.trim()) return true;
+    return `${c.peer.full_name} ${c.peer.username}`.toLowerCase().includes(search.toLowerCase());
+  });
+
+  const discoverUsers = profiles.filter(
+    (p) => p.id !== userId && `${p.full_name} ${p.username}`.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", height: "100dvh" }}>
+      <aside
+        style={{
+          display: mobileInChat ? "none" : "flex",
+          flexDirection: "column",
+          background: "var(--surface)",
+          borderInlineEnd: "1px solid var(--border)"
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", padding: 12, borderBottom: "1px solid var(--border)" }}>
+          <strong style={{ color: "#2481cc" }}>KOFONA</strong>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button onClick={() => setRoute("chats")}>Chats</button>
+            <button onClick={() => setRoute("archived")}>Archive</button>
+            <button onClick={() => setRoute("contacts")}>Contacts</button>
+            <button onClick={() => setRoute("profile")}>Profile</button>
+            <button onClick={() => setRoute("settings")}>Settings</button>
+          </div>
+        </div>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search users & messages..."
+          style={{ margin: 8, padding: 8 }}
+        />
+        <SearchScreen
+          query={search}
+          users={profiles.filter((p) => p.id !== userId)}
+          messages={messages}
+          onSelectUser={openPeer}
+          onSelectMessageConv={(convId) => {
+            setActiveConvId(convId);
+            setRoute("chats");
+            setMobileInChat(true);
+          }}
+        />
+
+        <div style={{ flex: 1, overflowY: "auto" }}>
+          {route === "contacts" ? (
+            <ContactsScreen
+              users={discoverUsers}
+              contactIds={contactIds}
+              onlineIds={onlineIds}
+              loading={loading}
+              onOpenPeer={openPeer}
+              onToggleContact={async (peerId, isAdded) => {
+                if (isAdded) await contactService.remove(userId, peerId);
+                else await contactService.add(userId, peerId);
+                loadAll();
+              }}
+            />
+          ) : route === "archived" ? (
+            <ArchivedScreen
+              conversations={visibleConvs}
+              activeConvId={activeConvId}
+              onlineIds={onlineIds}
+              onOpen={openPeer}
+              onUnarchive={async (convId) => {
+                await chatService.setArchived(convId, userId, false);
+                loadAll();
+              }}
+            />
+          ) : (
+            visibleConvs.map((c) => (
+              <div
+                key={c.id}
+                onClick={() => openPeer(c.peer.id)}
+                style={{
+                  display: "flex",
+justifyContent: "space-between",
+                  alignItems: "center",
+                  padding: 10,
+                  borderBottom: "1px solid var(--border)",
+                  cursor: "pointer",
+                  background: c.id === activeConvId ? "var(--surface-2)" : "transparent"
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                  <Avatar profile={c.peer} online={onlineIds.includes(c.peer.id)} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700 }}>{c.peer.full_name}</div>
+                    <small style={{ color: "var(--muted)" }}>
+                      {c.lastMessage?.deleted_at ? "Deleted" : c.lastMessage?.body || "Attachment"}
+                    </small>
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                  {c.unreadCount > 0 && (
+                    <span style={{ background: "#2481cc", color: "#fff", borderRadius: 999, padding: "1px 6px", fontSize: 11 }}>
+                      {c.unreadCount}
+                    </span>
+                  )}
+                  <button
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      await chatService.setArchived(c.id, userId, !c.archived);
+                      loadAll();
+                    }}
+                  >
+                    {c.archived ? "Unarchive" : "Archive"}
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </aside>
+
+      <main style={{ overflow: "hidden" }}>
+        {route === "profile" && me && <EditProfileScreen profile={me} onSaved={loadAll} onToast={onToast} />}
+        {route === "settings" && (
+          <SettingsScreen
+            settings={settings}
+            notif={notif}
+            onChangeSettings={async (s) => {
+              setSettings(s);
+              await profileService.saveSettings(userId, s);
+              loadAll();
+            }}
+            onChangeNotif={async (n) => {
+              setNotif(n);
+              await profileService.saveNotif(userId, n);
+            }}
+            onOpenProfile={() => setRoute("profile")}
+            onLogout={onLogout}
+          />
+        )}
+        {(route === "chats" || route === "archived" || route === "contacts") && (
+          <ChatScreen
+            userId={userId}
+            conversation={activeConv}
+            messages={messages}
+            online={activeConv ? onlineIds.includes(activeConv.peer.id) : false}
+            typing={peerTyping}
+            connectionState={connectionState}
+            conversations={conversations}
+            onBack={() => setMobileInChat(false)}
+            onLoadOlder={async () => {
+              if (!activeConvId || !messages[0]) return;
+              const older = await chatService.fetchMessages(activeConvId, messages[0].id);
+              setMessages((prev) => [...older, ...prev]);
+            }}
+            onSend={async (body, replyToId, file) => {
+              if (!activeConvId) return;
+              const attachment = file ? await storageService.upload(userId, file) : undefined;
+              await chatService.sendMessage({ conversationId: activeConvId, senderId: userId, body, replyToId, attachment });
+              await loadAll();
+            }}
+            onEdit={async (id, body) => {
+              await chatService.editMessage(id, userId, body);
+              await loadAll();
+            }}
+            onDelete={async (id) => {
+              await chatService.deleteMessage(id, userId);
+              await loadAll();
+            }}
+            onForward={async (msg, targetConvId) => {
+              await chatService.sendMessage({
+                conversationId: targetConvId,
+                senderId: userId,
+                body: msg.body,
+                forwardedFrom: msg.sender_id
+              });
+              onToast("Message forwarded");
+            }}
+onReact={async (messageId, emoji) => {
+              await chatService.toggleReaction(messageId, userId, emoji);
+              await loadAll();
+            }}
+            onTyping={setTyping}
+            onOpenMedia={setViewer}
+          />
+        )}
+      </main>
+      <MediaViewerModal attachment={viewer} onClose={() => setViewer(null)} />
+    </div>
+  );
 }
+TypeScript
+// src/App.tsx
+import { useEffect, useState } from "react";
+import { authService } from "./services/authService";
+import { AuthScreen } from "./screens/AuthScreen";
+import { MainShell } from "./screens/MainShell";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Toast } from "./components/Toast";
 
-if(localStorage.getItem("kofona-theme")==="dark"){
-  document.body.classList.add("dark");
+export function App() {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 2400);
+  };
+
+  useEffect(() => {
+    authService.getSession().then(({ data }) => {
+      setUserId(data.session?.user.id ?? null);
+      setReady(true);
+    });
+  }, []);
+
+  if (!ready) return <div style={{ padding: 24 }}>Loading KOFONA...</div>;
+
+  return (
+    <ErrorBoundary>
+      {userId ? (
+        <MainShell
+          userId={userId}
+          onLogout={async () => {
+            await authService.signOut();
+            setUserId(null);
+          }}
+          onToast={showToast}
+        />
+      ) : (
+        <AuthScreen
+          onDone={async () => {
+            const { data } = await authService.getSession();
+            setUserId(data.session?.user.id ?? null);
+          }}
+        />
+      )}
+      <Toast message={toast} />
+    </ErrorBoundary>
+  );
 }
+TypeScript
+// src/main.tsx
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { App } from "./App";
+import "./styles/theme.css";
 
-(async function start(){
-  if(SUPABASE_ANON_KEY === "ضع_مفتاح_SUPABASE_ANON_KEY_هنا"){
-    setAuthStatus("خاصك تحط Supabase Anon Key في الكود قبل الاستعمال.");
-    return;
-  }
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+TypeScript
+// src/tests/chatUtils.test.ts
+import assert from "node:assert/strict";
 
-  const {data,error} = await supabase.auth.getSession();
+const filterUsers = (users: Array<{ full_name: string; username: string }>, q: string) =>
+  users.filter((u) => `${u.full_name} ${u.username}`.toLowerCase().includes(q.trim().toLowerCase()));
 
-  if(error){
-    setAuthStatus(error.message);
-    return;
-  }
-
-  if(data.session){
-    await initializeApp(data.session.user);
-  }
-})();
-</script>
-</body>
-</html>
+assert.equal(filterUsers([{ full_name: "Amina", username: "amina_k" }], "AMINA").length, 1);
+assert.equal(filterUsers([{ full_name: "Amina", username: "amina_k" }], "missing").length, 0);
+console.log("chatUtils.test.ts passed");
+```[cite: 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38]
