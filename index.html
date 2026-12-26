@@ -1,194 +1,177 @@
+import sys, math, random, traceback
 
-<!DOCTYPE html>
-<html lang="ar" dir="rtl" translate="no">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kofona</title>
-<style>
-*{box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif}
-body{margin:0;background:#f0f2f5;color:#1c1e21}
-header{background:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;box-shadow:0 1px 4px #0002}
-.logo{color:#1877f2;font-size:28px;font-weight:800}
-main{max-width:600px;margin:16px auto;padding:0 10px}
-.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0002}
-input,textarea{width:100%;border:0;background:#f0f2f5;border-radius:18px;padding:12px 14px;font-size:16px;margin-bottom:8px;outline:0}
-button{border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;background:#e4e6eb;font-size:14px}
-.blue{background:#1877f2;color:#fff}
-.on{color:#1877f2}
-.text{white-space:pre-wrap;word-break:break-word;font-size:17px;margin:10px 0}
-.muted{color:#65676b;font-size:12px}
-.bubble{background:#f0f2f5;border-radius:14px;padding:8px 12px;margin:6px 0;word-break:break-word}
-.row{display:flex;gap:8px}.row input{margin:0}
-#msgs{height:55vh;overflow:auto}
-.hide{display:none}
-</style>
-</head>
-<body>
-<header>
-  <div class="logo">Kofona</div>
-  <div id="nav" class="hide">
-    <button onclick="show('home')">الرئيسية</button>
-    <button onclick="show('chat')">الدردشة</button>
-    <button onclick="logout()">خروج</button>
-  </div>
-</header>
-<main>
-  <div id="auth" class="card hide">
-    <h3>دخول / تسجيل</h3>
-    <input id="name" placeholder="السمية (غير فالتسجيل)">
-    <input id="email" type="email" placeholder="الإيميل" dir="ltr">
-    <input id="pass" type="password" placeholder="كلمة السر (6 حروف على الأقل)" dir="ltr">
-    <button class="blue" onclick="login()">دخول</button>
-    <button onclick="signup()">حساب جديد</button>
-  </div>
-  <div id="wait" class="card hide">
-    <h3>حسابك كيتسنى الموافقة ⏳</h3>
-    <p>قول لمول الموقع يقبلك.</p>
-    <button class="blue" onclick="location.reload()">تحقق دابا</button>
-    <button onclick="logout()">خروج</button>
-  </div>
-  <div id="home" class="hide">
-    <div class="card">
-      <textarea id="post" maxlength="2000" placeholder="شنو كتفكر فيه؟"></textarea>
-      <button class="blue" onclick="addPost()">نشر</button>
-    </div>
-    <div id="feed"></div>
-  </div>
-  <div id="chat" class="card hide">
-    <div id="msgs"></div>
-    <div class="row">
-      <input id="msg" maxlength="1000" placeholder="كتب رسالة..." onkeydown="if(event.key==='Enter')send()">
-      <button class="blue" onclick="send()">صيفط</button>
-    </div>
-  </div>
-</main>
+def hook(t, v, tb):
+    traceback.print_exception(t, v, tb)
+    input("Press Enter to close")
+sys.excepthook = hook
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
-<script>
-const db = supabase.createClient(
-  "https://ldriuzxgxtbxiteasyxj.supabase.co",
-  "sb_publishable_Q4pYUrsVvFa03gloabKIlA_dhOI42-r");
-const $ = id => document.getElementById(id);
-let me = null, page = "home", lastFeed = "", lastChat = "";
+import pygame
+pygame.init()
+W, H = 1000, 650
+screen = pygame.display.set_mode((W, H))
+pygame.display.set_caption("NEON ARENA")
+clock = pygame.time.Clock()
+V = pygame.Vector2
+font = pygame.font.SysFont("arial", 22, bold=True)
+big = pygame.font.SysFont("arial", 64, bold=True)
 
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-function only(id) {
-  ["auth", "wait", "home", "chat"].forEach(x => $(x).classList.toggle("hide", x !== id));
-}
-function show(p) { page = p; only(p); refresh(); }
-function check(r) { if (r.error) alert(r.error.message); return !r.error; }
-const when = d => new Date(d).toLocaleString("fr-MA");
+bg = pygame.Surface((W, H))
+bg.fill((14, 18, 30))
+for x in range(0, W, 50):
+    pygame.draw.line(bg, (24, 32, 52), (x, 0), (x, H))
+for y in range(0, H, 50):
+    pygame.draw.line(bg, (24, 32, 52), (0, y), (W, y))
+for _ in range(150):
+    pygame.draw.circle(bg, (40, 50, 80), (random.randrange(W), random.randrange(H)), 1)
 
-async function start() {
-  const { data } = await db.auth.getSession();
-  if (!data.session) return only("auth");
-  const r = await db.from("profiles").select("*").eq("id", data.session.user.id).single();
-  if (!check(r)) return;
-  me = r.data;
-  if (!me.approved) return only("wait");
-  $("nav").classList.remove("hide");
-  show("home");
-}
-async function login() {
-  const r = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
-  if (check(r)) start();
-}
-async function signup() {
-  const name = $("name").value.trim();
-  if (!name) return alert("كتب سميتك");
-  const r = await db.auth.signUp({ email: $("email").value.trim(), password: $("pass").value, options: { data: { name } } });
-  if (!check(r)) return;
-  if (!r.data.session) return alert("شوف الإيميل ديالك باش تأكد الحساب");
-  start();
-}
-async function logout() { await db.auth.signOut(); location.reload(); }
+def ip(v):
+    return (int(v.x), int(v.y))
 
-async function addPost() {
-  const body = $("post").value.trim();
-  if (!body) return;
-  if (check(await db.from("posts").insert({ body }))) { $("post").value = ""; loadFeed(true); }
-}
-async function change(query) { if (check(await query)) loadFeed(true); }
+def glow(pos, color, r):
+    s = pygame.Surface((r * 4, r * 4), pygame.SRCALPHA)
+    for i in range(4, 0, -1):
+        pygame.draw.circle(s, (*color, 30), (r * 2, r * 2), int(r * i / 2))
+    screen.blit(s, (pos[0] - r * 2, pos[1] - r * 2))
 
-async function loadFeed(force) {
-  const r = await db.from("posts")
-    .select("*, profiles!posts_user_id_fkey(name), likes(user_id), comments(id, body, user_id, profiles!comments_user_id_fkey(name))")
-    .order("created_at", { ascending: false })
-    .order("id", { referencedTable: "comments" })
-    .limit(50);
-  if (!check(r)) return;
-  const snapshot = JSON.stringify(r.data);
-  const typing = [...document.querySelectorAll(".cin")].some(i => i.value || i === document.activeElement);
-  if (!force && (snapshot === lastFeed || typing)) return;
-  lastFeed = snapshot;
-  const drafts = {};
-  document.querySelectorAll(".cin").forEach(i => drafts[i.dataset.id] = i.value);
-  $("feed").replaceChildren(...r.data.map(p => {
-    const card = el("div", "card");
-    card.append(el("b", "", p.profiles.name), el("div", "muted", when(p.created_at)), el("div", "text", p.body));
-    const liked = p.likes.some(l => l.user_id === me.id);
-    const like = el("button", liked ? "on" : "", "👍 " + p.likes.length);
-    like.onclick = () => change(liked
-      ? db.from("likes").delete().match({ post_id: p.id, user_id: me.id })
-      : db.from("likes").insert({ post_id: p.id }));
-    card.append(like);
-    if (p.user_id === me.id) {
-      const del = el("button", "", "🗑 حذف");
-      del.onclick = () => confirm("تمسح البوست؟") && change(db.from("posts").delete().eq("id", p.id));
-      card.append(" ", del);
-    }
-    p.comments.forEach(c => {
-      const b = el("div", "bubble");
-      b.append(el("b", "", c.profiles.name + ": "), c.body);
-      card.append(b);
-    });
-    const input = el("input", "cin");
-    input.placeholder = "كتب تعليق ودير Enter";
-    input.maxLength = 1000;
-    input.dataset.id = p.id;
-    input.value = drafts[p.id] || "";
-    input.onkeydown = async e => {
-      const body = input.value.trim();
-      if (e.key !== "Enter" || !body) return;
-      input.value = "";
-      input.blur();
-      change(db.from("comments").insert({ post_id: p.id, body }));
-    };
-    card.append(input);
-    return card;
-  }));
-}
+def reset():
+    global pos, hp, weapon, cool, wave, score, bullets, enemies, parts, flash
+    pos = V(W / 2, H / 2)
+    hp, weapon, cool, wave, score, flash = 100, 1, 0, 0, 0, 0
+    bullets, enemies, parts = [], [], []
 
-async function loadChat() {
-  const r = await db.from("messages").select("*, profiles!messages_user_id_fkey(name)")
-    .order("id", { ascending: false }).limit(100);
-  if (!check(r)) return;
-  const snapshot = JSON.stringify(r.data);
-  if (snapshot === lastChat) return;
-  lastChat = snapshot;
-  $("msgs").replaceChildren(...r.data.reverse().map(m => {
-    const b = el("div", "bubble");
-    b.append(el("b", "", m.profiles.name + ": "), m.body, el("div", "muted", when(m.created_at)));
-    return b;
-  }));
-  $("msgs").scrollTop = $("msgs").scrollHeight;
-}
-async function send() {
-  const body = $("msg").value.trim();
-  if (!body) return;
-  $("msg").value = "";
-  if (check(await db.from("messages").insert({ body }))) loadChat();
-}
+def spawn():
+    side = random.randint(0, 3)
+    if side == 0: p = V(random.randint(0, W), -30)
+    elif side == 1: p = V(random.randint(0, W), H + 30)
+    elif side == 2: p = V(-30, random.randint(0, H))
+    else: p = V(W + 30, random.randint(0, H))
+    life = 30 + wave * 6
+    enemies.append({"p": p, "hp": life, "max": life, "r": random.choice([14, 16, 20]),
+                    "s": random.uniform(80, 120) + wave * 4})
 
-function refresh() { page === "chat" ? loadChat() : loadFeed(); }
-setInterval(() => { if (me && me.approved && !document.hidden) refresh(); }, 4000);
-start();
-</script>
-</body>
-</html>
+def boom(p, color, n):
+    for _ in range(n):
+        v = V(random.uniform(50, 320), 0).rotate(random.uniform(0, 360))
+        parts.append([V(p), v, random.uniform(0.3, 0.8), color])
+
+reset()
+while True:
+    dt = min(clock.tick(60) / 1000, 0.05)
+    for e in pygame.event.get():
+        if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
+            pygame.quit()
+            sys.exit()
+        if e.type == pygame.KEYDOWN:
+            if e.key == pygame.K_1: weapon = 1
+            if e.key == pygame.K_2: weapon = 2
+            if e.key == pygame.K_r and hp <= 0: reset()
+
+    keys = pygame.key.get_pressed()
+    mouse = V(pygame.mouse.get_pos())
+    aim = mouse - pos
+    aim = aim.normalize() if aim.length() > 0 else V(1, 0)
+
+    if hp > 0:
+        step = V(0, 0)
+        if keys[pygame.K_LEFT] or keys[pygame.K_a] or keys[pygame.K_q]: step.x -= 1
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]: step.x += 1
+        if keys[pygame.K_UP] or keys[pygame.K_w] or keys[pygame.K_z]: step.y -= 1
+        if keys[pygame.K_DOWN] or keys[pygame.K_s]: step.y += 1
+        if step.length() > 0:
+            pos += step.normalize() * 280 * dt
+        pos.x = max(20, min(W - 20, pos.x))
+        pos.y = max(20, min(H - 20, pos.y))
+
+        cool -= dt
+        flash -= dt
+        if pygame.mouse.get_pressed()[0] and cool <= 0:
+            if weapon == 1:
+                cool = 0.11
+                bullets.append({"p": pos + aim * 30, "v": aim.rotate(random.uniform(-3, 3)) * 1000, "d": 14, "t": 1.0, "c": (90, 230, 255)})
+            else:
+                cool = 0.65
+                for _ in range(9):
+                    bullets.append({"p": pos + aim * 30, "v": aim.rotate(random.uniform(-14, 14)) * random.uniform(800, 1000), "d": 12, "t": 0.5, "c": (255, 170, 60)})
+            flash = 0.05
+            boom(pos + aim * 36, (255, 230, 150), 3)
+
+        if not enemies:
+            wave += 1
+            for _ in range(4 + wave * 2):
+                spawn()
+
+        for b in bullets[:]:
+            b["p"] += b["v"] * dt
+            b["t"] -= dt
+            hit = False
+            for en in enemies[:]:
+                if b["p"].distance_to(en["p"]) < en["r"] + 4:
+                    en["hp"] -= b["d"]
+                    boom(b["p"], (230, 40, 70), 6)
+                    hit = True
+                    if en["hp"] <= 0:
+                        enemies.remove(en)
+                        score += 10
+                        boom(en["p"], (255, 90, 90), 30)
+                    break
+            if hit or b["t"] <= 0:
+                bullets.remove(b)
+
+        for en in enemies:
+            to = pos - en["p"]
+            if to.length() > en["r"] + 14:
+                en["p"] += to.normalize() * en["s"] * dt
+            else:
+                hp -= 25 * dt
+        for i in range(len(enemies)):
+            for j in range(i + 1, len(enemies)):
+                d = enemies[i]["p"] - enemies[j]["p"]
+                if 0 < d.length() < 30:
+                    push = d.normalize() * 40 * dt
+                    enemies[i]["p"] += push
+                    enemies[j]["p"] -= push
+
+    for p in parts[:]:
+        p[0] += p[1] * dt
+        p[1] *= 0.92
+        p[2] -= dt
+        if p[2] <= 0:
+            parts.remove(p)
+
+    screen.blit(bg, (0, 0))
+    for p in parts:
+        pygame.draw.circle(screen, p[3], ip(p[0]), 3)
+    for b in bullets:
+        q = ip(b["p"])
+        pygame.draw.line(screen, b["c"], q, ip(b["p"] - b["v"] * 0.02), 3)
+        glow(q, b["c"], 8)
+    for en in enemies:
+        q = ip(en["p"])
+        glow(q, (255, 50, 80), en["r"] + 6)
+        pygame.draw.circle(screen, (200, 40, 70), q, en["r"])
+        pygame.draw.circle(screen, (255, 120, 140), q, en["r"], 3)
+        pygame.draw.circle(screen, (255, 255, 255), q, 4)
+        w = en["r"] * 2
+        pygame.draw.rect(screen, (60, 0, 0), (q[0] - en["r"], q[1] - en["r"] - 10, w, 4))
+        pygame.draw.rect(screen, (90, 255, 120), (q[0] - en["r"], q[1] - en["r"] - 10, w * max(0, en["hp"]) / en["max"], 4))
+
+    q = ip(pos)
+    glow(q, (60, 160, 255), 26)
+    pygame.draw.line(screen, (200, 200, 210), q, ip(pos + aim * 36), 8)
+    pygame.draw.circle(screen, (50, 130, 240), q, 17)
+    pygame.draw.circle(screen, (180, 220, 255), q, 17, 3)
+    if flash > 0:
+        glow(ip(pos + aim * 38), (255, 230, 150), 20)
+    pygame.draw.circle(screen, (255, 255, 255), ip(mouse), 12, 2)
+
+    pygame.draw.rect(screen, (50, 0, 10), (20, 20, 250, 20), border_radius=6)
+    pygame.draw.rect(screen, (240, 60, 80), (20, 20, 250 * max(0, hp) / 100, 20), border_radius=6)
+    gun = "RIFLE" if weapon == 1 else "SHOTGUN"
+    screen.blit(font.render("WAVE " + str(wave) + "   SCORE " + str(score) + "   " + gun + " (1/2)", True, (255, 255, 255)), (20, 50))
+
+    if hp <= 0:
+        t1 = big.render("GAME OVER", True, (255, 255, 255))
+        t2 = font.render("Press R to restart", True, (200, 200, 200))
+        screen.blit(t1, t1.get_rect(center=(W // 2, H // 2 - 30)))
+        screen.blit(t2, t2.get_rect(center=(W // 2, H // 2 + 40)))
+    pygame.display.flip()
